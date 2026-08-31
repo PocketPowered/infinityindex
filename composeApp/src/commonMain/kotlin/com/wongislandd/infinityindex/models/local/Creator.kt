@@ -17,5 +17,10 @@ data class Creator(
     override val relatedSeriesCount: Int,
     override val relatedEventsCount: Int,
     override val lastModified: String,
-    val relatedLinks: List<RelatedLink>
+    val relatedLinks: List<RelatedLink>,
+    val description: String?,
+    val country: String?,
+    val hometown: String?,
+    val issueAppearances: Int?,
+    val createdCharacters: List<String>
 ): EntityModel

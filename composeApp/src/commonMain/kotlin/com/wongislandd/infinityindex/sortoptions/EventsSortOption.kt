@@ -7,9 +7,8 @@ enum class EventsSortOption(
     override val sortKey: String?,
     override val isDefault: Boolean = false
 ) : SortOption {
-    DEFAULT(displayName = "Default", sortKey = null, isDefault = true),
-    NAME_DESC(displayName = "Name (dec)", sortKey = "-name"),
-    NAME_ASC(displayName = "Name (asc)", sortKey = "name"),
-    MODIFIED_DESC(displayName = "Last Modified (dec)", sortKey = "-modified"),
-    MODIFIED_ASC(displayName = "Last Modified (asc)", sortKey = "modified"),
+    DEFAULT(displayName = "Recently Updated", sortKey = "date_last_updated:desc", isDefault = true),
+    NAME_DESC(displayName = "Name (Z-A)", sortKey = "name:desc"),
+    NAME_ASC(displayName = "Name (A-Z)", sortKey = "name:asc"),
+    MODIFIED_ASC(displayName = "Least Recently Updated", sortKey = "date_last_updated:asc"),
 }

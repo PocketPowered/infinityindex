@@ -38,7 +38,7 @@ private fun LinkOut(link: RelatedLink, modifier: Modifier = Modifier) {
 
 @Composable
 fun MarvelLinks(links: List<RelatedLink>, modifier: Modifier = Modifier) {
-    DetailsSection("Marvel Provided Links", modifier = modifier) {
+    DetailsSection("External Links", modifier = modifier) {
         links.forEach { link ->
             LinkOut(link)
         }

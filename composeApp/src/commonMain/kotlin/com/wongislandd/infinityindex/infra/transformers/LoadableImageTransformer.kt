@@ -15,12 +15,6 @@ data class LoadableImageTransformerInput(
  */
 class LoadableImageTransformer : Transformer<LoadableImageTransformerInput, LoadableImage> {
 
-    // Consider these as empty images
-    private val blacklistedPatterns = setOf(
-        "http://i.annihil.us/u/prod/marvel/i/mg/b/40/image_not_available",
-        "http://i.annihil.us/u/prod/marvel/i/mg/f/60/4c002e0305708"
-    )
-
     override fun transform(input: LoadableImageTransformerInput): LoadableImage {
         val imageUrl = input.networkImage?.let {
             extractImageUrl(it)
@@ -32,9 +26,16 @@ class LoadableImageTransformer : Transformer<LoadableImageTransformerInput, Load
     }
 
     private fun extractImageUrl(networkImage: NetworkImage): String? {
-        if (blacklistedPatterns.contains(networkImage.path)) {
-            return null
-        }
-        return "${networkImage.path}.${networkImage.extension}".replace("http://", "https://")
+        return (
+            networkImage.screenLargeUrl
+                ?: networkImage.screenUrl
+                ?: networkImage.mediumUrl
+                ?: networkImage.smallUrl
+                ?: networkImage.thumbUrl
+                ?: networkImage.originalUrl
+                ?: networkImage.path?.let { path ->
+                    networkImage.extension?.let { extension -> "$path.$extension" }
+                }
+            )?.replace("http://", "https://")
     }
 }

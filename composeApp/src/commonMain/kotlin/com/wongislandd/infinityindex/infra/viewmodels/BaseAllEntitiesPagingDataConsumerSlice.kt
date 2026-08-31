@@ -46,7 +46,7 @@ abstract class BaseAllEntitiesPagingDataConsumerSlice : ViewModelSlice() {
         MutableStateFlow(
             EntityPagingData(
                 pagingData = getPagingData(EntityType.EVENTS),
-                pagingTitle = "Events",
+                pagingTitle = "Story Arcs",
                 entityType = EntityType.EVENTS
             )
         )

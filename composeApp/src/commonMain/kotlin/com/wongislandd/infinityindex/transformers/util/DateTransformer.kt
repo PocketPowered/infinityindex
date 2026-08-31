@@ -2,6 +2,7 @@ package com.wongislandd.infinityindex.transformers.util
 
 import com.wongislandd.infinityindex.infra.util.Transformer
 import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -38,10 +39,11 @@ class DateTransformer: Transformer<String, String?> {
     }
 
     private fun formatSimpleDate(input: String): String {
-        val dateTime = LocalDateTime.parse(input.replace(" ", "T"))
-
-        // Extract the date part
-        val localDate = dateTime.date
+        val localDate = if (input.length == 10) {
+            LocalDate.parse(input)
+        } else {
+            LocalDateTime.parse(input.replace(" ", "T")).date
+        }
         val month = localDate.month.name.lowercase().replaceFirstChar { it.uppercase() } // Capitalize the month
         val day = localDate.dayOfMonth
         val year = localDate.year

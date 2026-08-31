@@ -21,25 +21,17 @@ buildkonfig {
     packageName = "com.wongislandd.infinityindex"
 
     defaultConfigs {
-        val publicApiKey: String = gradleLocalProperties(rootDir, providers).getProperty("PUBLIC_API_KEY")
-        val privateApiKey: String = gradleLocalProperties(rootDir, providers).getProperty("PRIVATE_API_KEY")
+        val comicVineApiKey: String =
+            gradleLocalProperties(rootDir, providers).getProperty("COMIC_VINE_API_KEY")
 
-        require(publicApiKey.isNotEmpty()) {
-            "Register your Marvel API Public key place it in local.properties as `PUBLIC_API_KEY`"
-        }
-        require(privateApiKey.isNotEmpty()) {
-            "Register your Marvel API Private key place it in local.properties as `PRIVATE_API_KEY`"
+        require(comicVineApiKey.isNotEmpty()) {
+            "Register a Comic Vine API key and place it in local.properties as `COMIC_VINE_API_KEY`"
         }
 
         buildConfigField(
             Type.STRING,
-            "PUBLIC_API_KEY",
-            publicApiKey
-        )
-        buildConfigField(
-            Type.STRING,
-            "PRIVATE_API_KEY",
-            privateApiKey
+            "COMIC_VINE_API_KEY",
+            comicVineApiKey
         )
     }
 }
@@ -147,7 +139,7 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 12
-        versionName = "2.2"
+        versionName = "2.3"
     }
     packaging {
         resources {

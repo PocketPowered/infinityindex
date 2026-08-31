@@ -4,6 +4,7 @@ import com.wongislandd.infinityindex.models.local.Creator
 import com.wongislandd.infinityindex.models.network.NetworkCreator
 import com.wongislandd.infinityindex.transformers.CreatorTransformer
 import com.wongislandd.infinityindex.infra.networking.models.NetworkDataWrapper
+import com.wongislandd.infinityindex.infra.networking.models.NetworkDetailWrapper
 import com.wongislandd.infinityindex.infra.paging.BaseRepository
 import com.wongislandd.infinityindex.infra.util.EntityType
 import io.ktor.client.HttpClient
@@ -16,5 +17,6 @@ class CreatorsEntityRepository(
     creatorTransformer,
     okHttpClient,
     EntityType.CREATORS,
-    typeInfo<NetworkDataWrapper<NetworkCreator>>()
+    typeInfo<NetworkDataWrapper<NetworkCreator>>(),
+    typeInfo<NetworkDetailWrapper<NetworkCreator>>()
 )

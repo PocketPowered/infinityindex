@@ -7,11 +7,8 @@ enum class CreatorsSortOption(
     override val sortKey: String?,
     override val isDefault: Boolean = false
 ) : SortOption {
-    DEFAULT("Default", null),
-    FIRST_NAME_ASC("First Name (A-Z)", "firstName"),
-    FIRST_NAME_DEC("First Name (Z-A)", "-firstName"),
-    LAST_NAME_ASC("Last Name (A-Z)", "lastName", isDefault = true),
-    LAST_NAME_DEC("Last Name (Z-A)", "-lastName"),
-    MIDDLE_NAME_ASC("Middle Name (A-Z)", "middleName"),
-    MIDDLE_NAME_DEC("Middle Name (Z-A)", "-middleName"),
+    DEFAULT("Recently Updated", "date_last_updated:desc", isDefault = true),
+    NAME_ASC("Name (A-Z)", "name:asc"),
+    NAME_DESC("Name (Z-A)", "name:desc"),
+    MODIFIED_ASC("Least Recently Updated", "date_last_updated:asc"),
 }

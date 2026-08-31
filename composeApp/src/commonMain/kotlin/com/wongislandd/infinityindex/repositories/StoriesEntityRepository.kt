@@ -4,6 +4,7 @@ import com.wongislandd.infinityindex.models.network.NetworkStory
 import com.wongislandd.infinityindex.models.local.Story
 import com.wongislandd.infinityindex.transformers.StoryTransformer
 import com.wongislandd.infinityindex.infra.networking.models.NetworkDataWrapper
+import com.wongislandd.infinityindex.infra.networking.models.NetworkDetailWrapper
 import com.wongislandd.infinityindex.infra.paging.BaseRepository
 import com.wongislandd.infinityindex.infra.util.EntityType
 import io.ktor.client.HttpClient
@@ -16,5 +17,6 @@ class StoriesEntityRepository(
     storyTransformer,
     okHttpClient,
     EntityType.STORIES,
-    typeInfo<NetworkDataWrapper<NetworkStory>>()
+    typeInfo<NetworkDataWrapper<NetworkStory>>(),
+    typeInfo<NetworkDetailWrapper<NetworkStory>>()
 )

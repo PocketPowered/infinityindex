@@ -1,12 +1,22 @@
 package com.wongislandd.infinityindex.infra.networking.models
 
-@kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class NetworkDataWrapper<T>(
-    val code: Int?,
-    val status: String?,
-    val copyright: String?,
-    val attributionText: String?,
-    val attributionHTML: String?,
-    val data: NetworkDataContainer<T>,
-    val etag: String?
+    @SerialName("status_code") val code: Int?,
+    @SerialName("error") val status: String?,
+    @SerialName("number_of_total_results") val total: Int?,
+    @SerialName("number_of_page_results") val count: Int?,
+    val limit: Int?,
+    val offset: Int?,
+    val results: List<T>?
+)
+
+@Serializable
+data class NetworkDetailWrapper<T>(
+    @SerialName("status_code") val code: Int?,
+    @SerialName("error") val status: String?,
+    val results: T?
 )

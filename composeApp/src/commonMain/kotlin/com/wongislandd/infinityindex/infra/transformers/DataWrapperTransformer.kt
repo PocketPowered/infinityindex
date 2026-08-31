@@ -2,39 +2,31 @@ package com.wongislandd.infinityindex.infra.transformers
 
 import com.wongislandd.infinityindex.infra.networking.models.DataContainer
 import com.wongislandd.infinityindex.infra.networking.models.DataWrapper
-import com.wongislandd.infinityindex.infra.networking.models.NetworkDataContainer
 import com.wongislandd.infinityindex.infra.networking.models.NetworkDataWrapper
 import com.wongislandd.infinityindex.infra.util.Transformer
 import com.wongislandd.infinityindex.infra.util.safeLet
 
-abstract class DataWrapperTransformer<T, U> :
+abstract class DataWrapperTransformer<T, U : Any> :
     Transformer<NetworkDataWrapper<T>, DataWrapper<U>> {
 
     abstract fun itemTransformer(input: T): U?
 
     override fun transform(input: NetworkDataWrapper<T>): DataWrapper<U>? {
-        val maybeTransformedDataContainer = transformDataContainer(input.data)
+        val transformedResults: List<U> = input.results.orEmpty().mapNotNull(::itemTransformer)
+        val dataContainer = DataContainer(
+            offset = input.offset ?: 0,
+            limit = input.limit ?: transformedResults.size,
+            total = input.total ?: transformedResults.size,
+            count = input.count ?: transformedResults.size,
+            results = transformedResults
+        )
 
-        return safeLet(input.code, input.status, maybeTransformedDataContainer) { code, status, dataContainer ->
+        return safeLet(input.code, input.status) { code, status ->
             DataWrapper(
                 code = code,
                 status = status,
                 data = dataContainer
             )
         }
-    }
-
-    private fun transformDataContainer(networkDataContainer: NetworkDataContainer<T>): DataContainer<U> {
-        val transformedResults = networkDataContainer.results?.mapNotNull { item ->
-            itemTransformer(item)
-        } ?: emptyList()
-
-        return DataContainer(
-            offset = networkDataContainer.offset ?: 0,
-            limit = networkDataContainer.limit ?: 0,
-            total = networkDataContainer.total ?: 0,
-            count = networkDataContainer.count ?: 0,
-            results = transformedResults
-        )
     }
 }

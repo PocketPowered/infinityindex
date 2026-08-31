@@ -1,65 +1,49 @@
 package com.wongislandd.infinityindex.transformers
 
-import com.wongislandd.infinityindex.transformers.util.DateTransformer
-import com.wongislandd.infinityindex.transformers.util.RoledCreatorOutput
-import com.wongislandd.infinityindex.transformers.util.RoledCreatorTransformer
 import com.wongislandd.infinityindex.infra.models.DefaultImageType
 import com.wongislandd.infinityindex.infra.models.NavigationContext
 import com.wongislandd.infinityindex.infra.navigation.NavigationHelper
-import com.wongislandd.infinityindex.infra.networking.models.getAvailableItems
 import com.wongislandd.infinityindex.infra.transformers.DataWrapperTransformer
 import com.wongislandd.infinityindex.infra.transformers.LoadableImageTransformer
 import com.wongislandd.infinityindex.infra.transformers.LoadableImageTransformerInput
 import com.wongislandd.infinityindex.infra.util.EntityType
-import com.wongislandd.infinityindex.infra.util.dropIfEmpty
-import com.wongislandd.infinityindex.infra.util.safeLet
 import com.wongislandd.infinityindex.models.local.Series
 import com.wongislandd.infinityindex.models.network.NetworkSeries
+import com.wongislandd.infinityindex.transformers.util.DateTransformer
+import com.wongislandd.infinityindex.transformers.util.toComicVinePlainText
 
 class SeriesTransformer(
     private val loadableImageTransformer: LoadableImageTransformer,
-    private val datesTransformer: DateTransformer,
-    private val roledCreatorTransformer: RoledCreatorTransformer
+    private val dateTransformer: DateTransformer
 ) : DataWrapperTransformer<NetworkSeries, Series>() {
     override fun itemTransformer(input: NetworkSeries): Series? {
-        val creatorsOutput = input.creators?.let {
-            roledCreatorTransformer.transform(it)
-        } ?: RoledCreatorOutput(emptyMap(), emptyMap())
-        return safeLet(
-            input.id,
-            input.title,
-            input.modified?.let { datesTransformer.transform(it) }
-        ) { id, title, modified ->
-            Series(
-                id = id,
-                displayName = title,
-                navContext = NavigationContext(
-                    NavigationHelper.getDetailsRoute(
-                        EntityType.SERIES,
-                        id,
-                        title
-                    )
-                ),
-                image = loadableImageTransformer.transform(
-                    LoadableImageTransformerInput(
-                        networkImage = input.thumbnail,
-                        defaultImageType = DefaultImageType.BOOK
-                    )
-                ),
-                description = input.description.dropIfEmpty(),
-                rating = input.rating.dropIfEmpty(),
-                startYear = input.startYear,
-                endYear = input.endYear,
-                relatedEventsCount = input.events.getAvailableItems(),
-                relatedStoriesCount = input.stories.getAvailableItems(),
-                relatedCharactersCount = input.characters.getAvailableItems(),
-                relatedCreatorsCount = input.creators.getAvailableItems(),
-                relatedSeriesCount = 0,
-                relatedComicsCount = input.comics.getAvailableItems(),
-                lastModified = modified,
-                creatorsByRole = creatorsOutput.primaryCreators,
-                type = input.type.dropIfEmpty()
-            )
-        }
+        val id = input.id ?: return null
+        val name = input.name?.takeIf(String::isNotBlank) ?: return null
+        val creators = input.personCredits.orEmpty()
+            .filter { !it.name.isNullOrBlank() }
+            .groupBy({ it.role?.takeIf(String::isNotBlank) ?: "Creator" }, { it.name.orEmpty() })
+        return Series(
+            id = id,
+            displayName = name,
+            image = loadableImageTransformer.transform(LoadableImageTransformerInput(input.image, DefaultImageType.BOOK)),
+            navContext = NavigationContext(NavigationHelper.getDetailsRoute(EntityType.SERIES, id, name)),
+            lastModified = input.dateLastUpdated?.let(dateTransformer::transform) ?: "Unknown",
+            type = null,
+            description = input.description.toComicVinePlainText() ?: input.deck.toComicVinePlainText(),
+            rating = null,
+            startYear = input.startYear?.toIntOrNull(),
+            endYear = null,
+            creatorsByRole = creators,
+            publisherName = input.publisher?.name,
+            issueCount = input.countOfIssues,
+            firstIssueName = input.firstIssue?.name,
+            lastIssueName = input.lastIssue?.name,
+            relatedComicsCount = input.countOfIssues ?: 0,
+            relatedStoriesCount = 0,
+            relatedCharactersCount = 0,
+            relatedCreatorsCount = 0,
+            relatedSeriesCount = 0,
+            relatedEventsCount = 0
+        )
     }
 }

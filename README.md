@@ -1,16 +1,15 @@
-[May 9, 2025 Update] -- The Marvel API appears to be down. I can work on porting over the data to use comicvine's API once I have more free time
-
-This is a Multiplatform project centered around exploring Marvel comics data. Data is provided by the official Marvel API. Check it out on [web here](https://pocketpowered.github.io/infinityindex/)!
+Infinity Index is a Multiplatform comic-book explorer powered by [Comic Vine](https://comicvine.gamespot.com/api/). It browses issues, volumes, characters, creators, and story arcs, including issue significance and story-arc reading paths where Comic Vine has the necessary data.
 
 The app is currently listed on the [Play Store here](https://play.google.com/store/apps/details?id=com.wongislandd.infinityindex&hl=en_US)
 
 To run this locally:
-1. You'll need to get your own API keys from the [Marvel Developer Portal](https://developer.marvel.com/docs)
-2. Create a `local.properties` file at the root (same level as gradle.properties) and populate the following values:
+1. Register for a key using the [Comic Vine API](https://comicvine.gamespot.com/api/).
+2. Create a `local.properties` file at the root (the same level as `gradle.properties`) and add:
 ```
-PUBLIC_API_KEY = {your public api key}
-PRIVATE_API_KEY =  {your private api key}
+COMIC_VINE_API_KEY={your API key}
 ```
+
+`local.properties` is ignored by Git. A production app should put Comic Vine access behind a small caching proxy so the key cannot be extracted from a distributed client. Comic Vine's API is for non-commercial use and is rate limited; review its current terms before publishing. The web target also needs a proxy because the API does not provide browser CORS headers.
 
 <h1>Android</h1>
 
@@ -42,4 +41,3 @@ PRIVATE_API_KEY =  {your private api key}
 
 | ![Capture 1](https://github.com/user-attachments/assets/ec230af4-e511-4646-aa70-b25d5d3bb378) | ![Capture 2](https://github.com/user-attachments/assets/7464eed2-d793-42d9-884b-0fe93cbf15b2) |
 |:---------------------------------------------------:|:---------------------------------------------------:|
-

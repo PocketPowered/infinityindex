@@ -1,6 +1,7 @@
 package com.wongislandd.infinityindex.infra.networking.models
 
 import com.wongislandd.infinityindex.infra.util.EntityType
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 data class EntityReference(
@@ -11,15 +12,20 @@ data class EntityReference(
 
 @Serializable
 data class NetworkSummary(
-    val resourceURI: String?,
-    val name: String?,
+    val id: Int? = null,
+    val name: String? = null,
+    @SerialName("api_detail_url") val apiDetailUrl: String? = null,
+    @SerialName("site_detail_url") val siteDetailUrl: String? = null,
+    val resourceURI: String? = null,
 )
 
 @Serializable
 data class RoledNetworkSummary(
-    val resourceURI: String?,
-    val name: String?,
-    val role: String?
+    val id: Int? = null,
+    val name: String? = null,
+    val role: String? = null,
+    @SerialName("api_detail_url") val apiDetailUrl: String? = null,
+    val resourceURI: String? = null,
 )
 
 @Serializable

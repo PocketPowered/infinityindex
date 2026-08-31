@@ -4,6 +4,7 @@ import com.wongislandd.infinityindex.models.local.Event
 import com.wongislandd.infinityindex.models.network.NetworkEvent
 import com.wongislandd.infinityindex.transformers.EventTransformer
 import com.wongislandd.infinityindex.infra.networking.models.NetworkDataWrapper
+import com.wongislandd.infinityindex.infra.networking.models.NetworkDetailWrapper
 import com.wongislandd.infinityindex.infra.paging.BaseRepository
 import com.wongislandd.infinityindex.infra.util.EntityType
 import io.ktor.client.HttpClient
@@ -16,5 +17,6 @@ class EventsEntityRepository(
     eventTransformer,
     okHttpClient,
     EntityType.EVENTS,
-    typeInfo<NetworkDataWrapper<NetworkEvent>>()
+    typeInfo<NetworkDataWrapper<NetworkEvent>>(),
+    typeInfo<NetworkDetailWrapper<NetworkEvent>>()
 )

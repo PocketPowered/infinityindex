@@ -3,9 +3,9 @@ package com.wongislandd.infinityindex.models.util
 enum class LinkType(
     val displayName: String
 ) {
-    DETAILS("Marvel Details Page"),
+    DETAILS("View on Comic Vine"),
     PURCHASE("Purchase"),
-    IN_APP_LINK("Marvel Unlimited App Link"),
+    IN_APP_LINK("Open in App"),
     WIKI("Wiki"),
     COMIC_LINK("Additional Comic Details"),
     READER("Read Online"),

@@ -22,7 +22,7 @@ class ComicSeriesSupplementaryEntityResolutionSlice(
                     entity.id,
                     EntityType.SERIES,
                     EntityType.COMICS,
-                    ComicsSortOption.ONSALE_DATE_DESC.sortKey,
+                    ComicsSortOption.DEFAULT.sortKey,
                     "Comics in Series"
                 )
             )

@@ -10,7 +10,6 @@ import com.wongislandd.infinityindex.viewmodels.slices.AllComicsPagingSlice
 import com.wongislandd.infinityindex.viewmodels.slices.AllCreatorsPagingSlice
 import com.wongislandd.infinityindex.viewmodels.slices.AllEventsPagingSlice
 import com.wongislandd.infinityindex.viewmodels.slices.AllSeriesPagingSlice
-import com.wongislandd.infinityindex.viewmodels.slices.AllStoriesPagingSlice
 
 class BrowseViewModel(
     val screenStateSlice: BrowseScreenStateSlice,
@@ -18,7 +17,6 @@ class BrowseViewModel(
     allCreatorsPagingSlice: AllCreatorsPagingSlice,
     allCharactersPagingSlice: AllCharactersPagingSlice,
     allSeriesPagingSlice: AllSeriesPagingSlice,
-    allStoriesPagingSlice: AllStoriesPagingSlice,
     allEventsPagingSlice: AllEventsPagingSlice,
     uiEventBus: EventBus<UiEvent>,
     backChannelEventBus: EventBus<BackChannelEvent>
@@ -36,7 +34,6 @@ class BrowseViewModel(
             allCreatorsPagingSlice,
             allCharactersPagingSlice,
             allSeriesPagingSlice,
-            allStoriesPagingSlice,
             allEventsPagingSlice
         ).forEach {
             apply {
@@ -48,7 +45,6 @@ class BrowseViewModel(
         registerSlice(allCreatorsPagingSlice)
         registerSlice(allCharactersPagingSlice)
         registerSlice(allSeriesPagingSlice)
-        registerSlice(allStoriesPagingSlice)
         registerSlice(allEventsPagingSlice)
     }
 }

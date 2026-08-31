@@ -1,58 +1,44 @@
 package com.wongislandd.infinityindex.transformers
 
-import com.wongislandd.infinityindex.transformers.util.DateTransformer
-import com.wongislandd.infinityindex.transformers.util.RelatedLinksTransformer
 import com.wongislandd.infinityindex.infra.models.DefaultImageType
 import com.wongislandd.infinityindex.infra.models.NavigationContext
 import com.wongislandd.infinityindex.infra.navigation.NavigationHelper
-import com.wongislandd.infinityindex.infra.networking.models.getAvailableItems
 import com.wongislandd.infinityindex.infra.transformers.DataWrapperTransformer
 import com.wongislandd.infinityindex.infra.transformers.LoadableImageTransformer
 import com.wongislandd.infinityindex.infra.transformers.LoadableImageTransformerInput
 import com.wongislandd.infinityindex.infra.util.EntityType
-import com.wongislandd.infinityindex.infra.util.safeLet
 import com.wongislandd.infinityindex.models.local.Creator
 import com.wongislandd.infinityindex.models.network.NetworkCreator
+import com.wongislandd.infinityindex.models.util.LinkType
+import com.wongislandd.infinityindex.models.util.RelatedLink
+import com.wongislandd.infinityindex.transformers.util.DateTransformer
+import com.wongislandd.infinityindex.transformers.util.toComicVinePlainText
 
 class CreatorTransformer(
     private val loadableImageTransformer: LoadableImageTransformer,
-    private val dateTransformer: DateTransformer,
-    private val relatedLinksTransformer: RelatedLinksTransformer
+    private val dateTransformer: DateTransformer
 ) : DataWrapperTransformer<NetworkCreator, Creator>() {
     override fun itemTransformer(input: NetworkCreator): Creator? {
-        val relatedLinks = input.urls?.let {
-            relatedLinksTransformer.transform(it)
-        } ?: emptyList()
-        return safeLet(
-            input.id,
-            input.fullName,
-            input.modified?.let { dateTransformer.transform(it) }
-        ) { id, name, modified ->
-            Creator(
-                id = id,
-                displayName = name,
-                navContext = NavigationContext(
-                    NavigationHelper.getDetailsRoute(
-                        EntityType.CREATORS,
-                        id,
-                        name
-                    )
-                ),
-                image = loadableImageTransformer.transform(
-                    LoadableImageTransformerInput(
-                        networkImage = input.thumbnail,
-                        defaultImageType = DefaultImageType.PERSON
-                    ),
-                ),
-                relatedEventsCount = input.events.getAvailableItems(),
-                relatedStoriesCount = input.stories.getAvailableItems(),
-                relatedCharactersCount = 0,
-                relatedCreatorsCount = 0,
-                relatedSeriesCount = input.series.getAvailableItems(),
-                relatedComicsCount = input.comics.getAvailableItems(),
-                lastModified = modified,
-                relatedLinks = relatedLinks
-            )
-        }
+        val id = input.id ?: return null
+        val name = input.name?.takeIf(String::isNotBlank) ?: return null
+        return Creator(
+            id = id,
+            displayName = name,
+            image = loadableImageTransformer.transform(LoadableImageTransformerInput(input.image, DefaultImageType.PERSON)),
+            navContext = NavigationContext(NavigationHelper.getDetailsRoute(EntityType.CREATORS, id, name)),
+            relatedComicsCount = 0,
+            relatedStoriesCount = 0,
+            relatedCharactersCount = 0,
+            relatedCreatorsCount = 0,
+            relatedSeriesCount = 0,
+            relatedEventsCount = 0,
+            lastModified = input.dateLastUpdated?.let(dateTransformer::transform) ?: "Unknown",
+            relatedLinks = input.siteDetailUrl?.let { listOf(RelatedLink(LinkType.DETAILS, it)) }.orEmpty(),
+            description = input.description.toComicVinePlainText() ?: input.deck.toComicVinePlainText(),
+            country = input.country?.takeIf(String::isNotBlank),
+            hometown = input.hometown?.takeIf(String::isNotBlank),
+            issueAppearances = input.countOfIssueAppearances,
+            createdCharacters = input.createdCharacters.names()
+        )
     }
 }

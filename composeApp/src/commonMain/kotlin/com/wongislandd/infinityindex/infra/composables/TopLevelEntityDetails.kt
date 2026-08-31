@@ -74,7 +74,7 @@ private fun EntityTypePlate(displayableEntity: DisplayableEntity, modifier: Modi
 fun DisplayableEntity.getSingleTypeName(): String {
     return when (this) {
         is Character -> "Character"
-        is Event -> "Event"
+        is Event -> "Story Arc"
         is Story -> "Story"
         is Comic -> "Comic"
         is Series -> "Series"

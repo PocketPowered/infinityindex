@@ -17,7 +17,6 @@ class BrowseScreenStateSlice : BaseAllEntitiesPagingDataConsumerSlice() {
         EntityType.CHARACTERS to Resource.Loading,
         EntityType.CREATORS to Resource.Loading,
         EntityType.EVENTS to Resource.Loading,
-        EntityType.STORIES to Resource.Loading,
         EntityType.SERIES to Resource.Loading,
         EntityType.COMICS to Resource.Loading
     )
@@ -62,7 +61,7 @@ class BrowseScreenStateSlice : BaseAllEntitiesPagingDataConsumerSlice() {
             _screenState.update {
                 it.copy(
                     errorData = mostCommonError?.displayMessage
-                        ?: NetworkError.COULD_NOT_CONTACT_MARVEL_API.displayMessage
+                        ?: NetworkError.COULD_NOT_CONTACT_DATA_SOURCE.displayMessage
                 )
             }
         }

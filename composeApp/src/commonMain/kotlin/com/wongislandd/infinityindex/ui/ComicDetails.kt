@@ -14,7 +14,27 @@ import com.wongislandd.infinityindex.models.local.Comic
 fun ComicDetails(comic: Comic, modifier: Modifier = Modifier) {
     EntityDetails(comic, modifier = modifier) {
         SimpleDetailsSection("Description", comic.description)
+        if (comic.highlights.isNotEmpty()) {
+            DetailsSection("Why This Issue Matters") {
+                comic.highlights.forEach { highlight ->
+                    InformationSnippet("Key moment", highlight)
+                }
+            }
+        }
         RelatedCreatorsSection(comic.comicCreatorsByRole, comic.coverCreatorsByRole)
+        if (comic.characterNames.isNotEmpty() || comic.teamNames.isNotEmpty() || comic.storyArcNames.isNotEmpty()) {
+            DetailsSection("Issue Connections") {
+                comic.characterNames.takeIf { it.isNotEmpty() }?.let {
+                    InformationSnippet("Characters", it.joinToString())
+                }
+                comic.teamNames.takeIf { it.isNotEmpty() }?.let {
+                    InformationSnippet("Teams", it.joinToString())
+                }
+                comic.storyArcNames.takeIf { it.isNotEmpty() }?.let {
+                    InformationSnippet("Story Arcs", it.joinToString())
+                }
+            }
+        }
         DetailsSection("Relevant Dates") {
             comic.relatedDates.forEach { relatedDates ->
                 InformationSnippet(relatedDates.type.displayName, relatedDates.date)
@@ -22,7 +42,7 @@ fun ComicDetails(comic: Comic, modifier: Modifier = Modifier) {
         }
         DetailsSection("Additional Information") {
             comic.issueNumber?.let {
-                InformationSnippet("Issue Number", it.toString())
+                InformationSnippet("Issue Number", it)
             }
             comic.relatedTexts.forEach { relatedText ->
                 InformationSnippet(relatedText.type.displayName, relatedText.text)

@@ -7,16 +7,24 @@ import com.wongislandd.infinityindex.infra.composables.InformationSnippet
 import com.wongislandd.infinityindex.models.local.Event
 import com.wongislandd.infinityindex.infra.composables.DetailsSection
 import com.wongislandd.infinityindex.infra.composables.SimpleDetailsSection
-import com.wongislandd.infinityindex.infra.util.safeLet
+import com.wongislandd.infinityindex.infra.composables.MarvelLinks
 
 @Composable
 fun EventDetails(event: Event, modifier: Modifier = Modifier) {
     EntityDetails(event, modifier = modifier) {
         SimpleDetailsSection("Description", event.description)
-        DetailsSection("Additional Information") {
-            safeLet(event.start, event.end) { start, end ->
-                InformationSnippet("Active", "$start - $end")
+        DetailsSection("Story Arc Profile") {
+            event.publisherName?.let { InformationSnippet("Publisher", it) }
+            event.issueCount?.let { InformationSnippet("Issues", it.toString()) }
+            event.firstAppearance?.let { InformationSnippet("Begins In", it) }
+        }
+        if (event.readingPath.isNotEmpty()) {
+            DetailsSection("Reading Path") {
+                event.readingPath.forEachIndexed { index, issue ->
+                    InformationSnippet("${index + 1}", issue)
+                }
             }
         }
+        MarvelLinks(event.relatedLinks)
     }
 }

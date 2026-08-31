@@ -26,7 +26,6 @@ fun ListOfEntities(
     val charactersData = screenState.characterData.collectAsState()
     val creatorsData = screenState.creatorsData.collectAsState()
     val eventsData = screenState.eventsData.collectAsState()
-    val storiesData = screenState.storiesData.collectAsState()
     val seriesData = screenState.seriesData.collectAsState()
     val comicData = screenState.comicData.collectAsState()
 
@@ -37,7 +36,6 @@ fun ListOfEntities(
         eventsData,
         charactersData,
         creatorsData,
-        storiesData,
     )
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {

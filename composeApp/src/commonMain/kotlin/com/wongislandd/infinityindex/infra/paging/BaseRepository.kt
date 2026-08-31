@@ -2,13 +2,13 @@ package com.wongislandd.infinityindex.infra.paging
 
 import com.wongislandd.infinityindex.infra.networking.NetworkClient
 import com.wongislandd.infinityindex.infra.networking.models.DataWrapper
+import com.wongislandd.infinityindex.infra.networking.models.DataContainer
+import com.wongislandd.infinityindex.infra.networking.models.NetworkDetailWrapper
 import com.wongislandd.infinityindex.infra.networking.models.NetworkDataWrapper
 import com.wongislandd.infinityindex.infra.transformers.DataWrapperTransformer
 import com.wongislandd.infinityindex.infra.util.EntityModel
 import com.wongislandd.infinityindex.infra.util.EntityType
 import com.wongislandd.infinityindex.infra.util.Resource
-import com.wongislandd.infinityindex.infra.util.Resource.Loading.onSuccess
-import com.wongislandd.infinityindex.infra.util.safeLet
 import com.wongislandd.infinityindex.infra.viewmodels.AppLeveled
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
@@ -19,7 +19,8 @@ abstract class BaseRepository<NETWORK_MODEL, LOCAL_MODEL : EntityModel>(
     private val transformer: DataWrapperTransformer<NETWORK_MODEL, LOCAL_MODEL>,
     okHttpClient: HttpClient,
     private val rootEntityType: EntityType,
-    private val typeInfo: TypeInfo
+    private val typeInfo: TypeInfo,
+    private val detailTypeInfo: TypeInfo
 ) : NetworkClient(okHttpClient) {
 
     suspend fun getAll(
@@ -29,14 +30,16 @@ abstract class BaseRepository<NETWORK_MODEL, LOCAL_MODEL : EntityModel>(
         sortKey: String?,
         additionalParams: Map<String, Any> = emptyMap(),
     ): Resource<DataWrapper<LOCAL_MODEL>> {
+        val isSearching = !searchParam.isNullOrBlank()
         val response: Resource<NetworkDataWrapper<NETWORK_MODEL>> =
-            makeRequest(rootEntityType.key, typeInfo) {
+            makeRequest(if (isSearching) "search" else rootEntityType.key, typeInfo) {
                 attachBasicPagingParams(
                     searchParam,
                     sortKey,
                     start,
                     count,
-                    additionalParams
+                    additionalParams,
+                    isSearching
                 )
             }
         return handleResponse(response)
@@ -57,17 +60,18 @@ abstract class BaseRepository<NETWORK_MODEL, LOCAL_MODEL : EntityModel>(
         count: Int,
         additionalParams: Map<String, Any> = emptyMap(),
     ): Resource<DataWrapper<LOCAL_MODEL>> {
+        if (rootEntityType != EntityType.COMICS || relatedEntityType != EntityType.SERIES) {
+            return emptyPage(start, count)
+        }
         val response: Resource<NetworkDataWrapper<NETWORK_MODEL>> =
-            makeRequest(
-                "${relatedEntityType.key}/$relatedEntityId/${rootEntityType.key}",
-                typeInfo
-            ) {
+            makeRequest(rootEntityType.key, typeInfo) {
                 attachBasicPagingParams(
                     searchParam,
                     sortKey,
                     start,
                     count,
-                    additionalParams
+                    additionalParams + ("filter" to "volume:$relatedEntityId"),
+                    false
                 )
             }
         return handleResponse(response)
@@ -76,19 +80,57 @@ abstract class BaseRepository<NETWORK_MODEL, LOCAL_MODEL : EntityModel>(
     suspend fun get(
         id: Int
     ): Resource<LOCAL_MODEL> {
-        val response: Resource<NetworkDataWrapper<NETWORK_MODEL>> =
-            makeRequest("${rootEntityType.key}/$id", typeInfo)
-        return handleResponse(response).map {
-            it.data.results.firstOrNull()
+        val response: Resource<NetworkDetailWrapper<NETWORK_MODEL>> =
+            makeRequest(
+                "${rootEntityType.detailKey}/${rootEntityType.detailPrefix}-$id",
+                detailTypeInfo
+            )
+        return when (response) {
+            is Resource.Success -> {
+                if (response.data.code != 1) {
+                    Resource.Error(response.data.code.toComicVineError())
+                } else {
+                    response.data.results?.let(transformer::itemTransformer)?.let { Resource.Success(it) }
+                        ?: Resource.Error(com.wongislandd.infinityindex.infra.util.ClientError.TRANSFORMATION_ERROR)
+                }
+            }
+            is Resource.Error -> response
+            Resource.Loading -> Resource.Loading
+            Resource.NotLoading -> Resource.NotLoading
         }
     }
 
     private fun handleResponse(response: Resource<NetworkDataWrapper<NETWORK_MODEL>>): Resource<DataWrapper<LOCAL_MODEL>> {
         if (AppLeveled.attributionText.value == null) {
-            response.onSuccess { AppLeveled.updateAttributionText(it.attributionText) }
+            AppLeveled.updateAttributionText("Data provided by Comic Vine")
         }
-        return response.map { transformer.transform(it) }
+        return when (response) {
+            is Resource.Success -> {
+                if (response.data.code != 1) {
+                    Resource.Error(response.data.code.toComicVineError())
+                } else {
+                    response.map { transformer.transform(it) }
+                }
+            }
+            else -> response.map { transformer.transform(it) }
+        }
     }
+
+    private fun Int?.toComicVineError() = when (this) {
+        100 -> com.wongislandd.infinityindex.infra.util.NetworkError.UNAUTHORIZED
+        101 -> com.wongislandd.infinityindex.infra.util.NetworkError.NOT_FOUND
+        104 -> com.wongislandd.infinityindex.infra.util.NetworkError.CONFLICT
+        else -> com.wongislandd.infinityindex.infra.util.NetworkError.UNKNOWN
+    }
+
+    private fun emptyPage(start: Int, count: Int): Resource<DataWrapper<LOCAL_MODEL>> =
+        Resource.Success(
+            DataWrapper(
+                code = 1,
+                status = "OK",
+                data = DataContainer(start, count, 0, 0, emptyList())
+            )
+        )
 
     private fun HttpRequestBuilder.attachBasicPagingParams(
         searchParam: String? = null,
@@ -96,15 +138,16 @@ abstract class BaseRepository<NETWORK_MODEL, LOCAL_MODEL : EntityModel>(
         start: Int,
         count: Int,
         additionalParams: Map<String, Any> = emptyMap(),
+        isSearching: Boolean,
     ) {
         parameter("offset", start)
         parameter("limit", count)
-        parameter("orderBy", sortKey)
-        safeLet(
-            searchParam?.takeIf { it.isNotBlank() },
-            rootEntityType.searchParamType?.key
-        ) { searchQuery, searchParamType ->
-            parameter(searchParamType, searchQuery)
+        parameter("field_list", rootEntityType.listFields)
+        if (isSearching) {
+            parameter("query", searchParam)
+            parameter("resources", rootEntityType.searchResource)
+        } else {
+            parameter("sort", sortKey)
         }
         additionalParams.forEach {
             parameter(it.key, it.value)
