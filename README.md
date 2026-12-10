@@ -2,14 +2,22 @@ Infinity Index is a Multiplatform comic-book explorer powered by [Comic Vine](ht
 
 The app is currently listed on the [Play Store here](https://play.google.com/store/apps/details?id=com.wongislandd.infinityindex&hl=en_US)
 
-To run this locally:
-1. Register for a key using the [Comic Vine API](https://comicvine.gamespot.com/api/).
-2. Create a `local.properties` file at the root (the same level as `gradle.properties`) and add:
-```
-COMIC_VINE_API_KEY={your API key}
+## Run locally
+
+Use JDK 17 and install Android SDK 36 for Android builds. Get a [Comic Vine API key](https://comicvine.gamespot.com/api/) and set `COMIC_VINE_API_KEY` in the **server** environment. Comic Vine limits the API to non-commercial use.
+
+```sh
+./gradlew :server:run
+./gradlew :composeApp:run
 ```
 
-`local.properties` is ignored by Git. A production app should put Comic Vine access behind a small caching proxy so the key cannot be extracted from a distributed client. Comic Vine's API is for non-commercial use and is rate limited; review its current terms before publishing. The web target also needs a proxy because the API does not provide browser CORS headers.
+The app defaults to `http://localhost:8080/api/`. To test from an Android emulator, build with `COMIC_VINE_PROXY_URL=http://10.0.2.2:8080/api/`. For a local web build, set `COMIC_VINE_WEB_ORIGIN` on the server to the exact development browser origin (including its port).
+
+## Release
+
+- Run `./gradlew :server:installDist` and deploy the resulting JVM distribution to a single instance behind HTTPS. Set `COMIC_VINE_API_KEY` on that instance. The server uses `PORT` when provided. Its in-memory cache and upstream request limit are per instance.
+- Set the public HTTPS URL ending in `/api/` as `COMIC_VINE_PROXY_URL` in both the GitHub Actions repository variables and the Xcode Cloud workflow. The app build needs the URL only. GitHub Pages deployment checks for live catalog data first. If Pages is configured to serve a branch, select GitHub Actions as the source in Pages settings.
+- For Android, pass the same URL to the release build and sign the App Bundle using the existing Play upload key. Add the Firebase `google-services.json` to `composeApp/` if using the existing Firebase project.
 
 <h1>Android</h1>
 

@@ -1,4 +1,3 @@
-import com.android.build.gradle.internal.cxx.configure.gradleLocalProperties
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
@@ -13,30 +12,28 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.buildkonfig)
-    alias(libs.plugins.google.services)
-    alias(libs.plugins.crashlytics)
+    alias(libs.plugins.google.services) apply false
+    alias(libs.plugins.crashlytics) apply false
 }
+
+if (file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
+val comicVineProxyUrl = providers.gradleProperty("COMIC_VINE_PROXY_URL")
+    .orElse(providers.environmentVariable("COMIC_VINE_PROXY_URL"))
+    .orElse("http://localhost:8080/api/")
+    .get()
+    .trimEnd('/') + "/"
 
 buildkonfig {
     packageName = "com.wongislandd.infinityindex"
 
     defaultConfigs {
-        val comicVineApiKey: String =
-            gradleLocalProperties(rootDir, providers).getProperty("COMIC_VINE_API_KEY")
-
-        require(comicVineApiKey.isNotEmpty()) {
-            "Register a Comic Vine API key and place it in local.properties as `COMIC_VINE_API_KEY`"
-        }
-
-        buildConfigField(
-            Type.STRING,
-            "COMIC_VINE_API_KEY",
-            comicVineApiKey
-        )
+        buildConfigField(Type.STRING, "COMIC_VINE_PROXY_URL", comicVineProxyUrl)
     }
 }
-
-
 
 kotlin {
     androidTarget {
@@ -47,7 +44,6 @@ kotlin {
     }
     
     listOf(
-        iosX64(),
         iosArm64(),
         iosSimulatorArm64()
     ).forEach { iosTarget ->
@@ -138,7 +134,7 @@ android {
         applicationId = "com.wongislandd.infinityindex"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 12
+        versionCode = 13
         versionName = "2.3"
     }
     packaging {
@@ -150,7 +146,6 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 // Includes the default ProGuard rules files that are packaged with
                 // the Android Gradle plugin. To learn more, go to the section about

@@ -19,4 +19,5 @@ captures
 **/xcshareddata/WorkspaceSettings.xcsettings
 secrets.properties
 composeApp/release/*
+composeApp/google-services.json
 prefs*

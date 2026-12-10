@@ -15,13 +15,11 @@ kotlin {
         }
     }
 
-    iosX64()
     iosArm64()
     iosSimulatorArm64()
 
     jvm()
 
-    // Uncomment this once unblocked on web, atm can't use paging3 on web.
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser {

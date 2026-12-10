@@ -11,6 +11,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.url
 import io.ktor.util.network.UnresolvedAddressException
 import io.ktor.util.reflect.TypeInfo
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 
 abstract class NetworkClient(val httpClient: HttpClient) {
@@ -56,6 +57,8 @@ abstract class NetworkClient(val httpClient: HttpClient) {
             return Resource.Error(NetworkError.SERIALIZATION)
         } catch (e: SocketTimeoutException) {
             return Resource.Error(NetworkError.REQUEST_TIMEOUT)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e(tag = "Network Error", null) {
                 e.toString()
