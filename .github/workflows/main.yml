@@ -3,8 +3,12 @@ name: Verify Infinity Index and publish Pages
 on:
   pull_request:
   push:
-    branches: [main, 'codex/infinity-index-repair']
+    branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: infinity-index-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -22,6 +26,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: false
       - run: ./gradlew :server:test :composeApp:assembleDebug :composeApp:wasmJsBrowserDistribution
       - name: Verify the live catalog before publishing Pages
         if: github.ref == 'refs/heads/main' && vars.COMIC_VINE_PROXY_URL != ''
@@ -49,6 +55,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: false
       - run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
 
   deploy:

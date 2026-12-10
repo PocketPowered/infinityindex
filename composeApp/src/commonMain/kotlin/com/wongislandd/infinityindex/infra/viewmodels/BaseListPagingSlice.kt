@@ -238,7 +238,7 @@ abstract class BaseListPagingSlice<NETWORK_TYPE, LOCAL_TYPE : EntityModel>(
 
             PagedListUseCase.RELATED_ENTITIES -> {
                 PagingConfig(
-                    initialLoadSize = ComicConstants.LIST_PAGE_SIZE,
+                    initialLoadSize = ComicConstants.LIST_PAGE_SIZE * 2,
                     pageSize = ComicConstants.LIST_PAGE_SIZE,
                     enablePlaceholders = false,
                     prefetchDistance = ComicConstants.LIST_PAGE_SIZE / 2
