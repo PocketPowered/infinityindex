@@ -28,7 +28,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           cache-read-only: false
-      - run: ./gradlew :server:test :composeApp:assembleDebug :composeApp:wasmJsBrowserDistribution
+      - run: ./gradlew --continue :server:test :composeApp:assembleDebug :composeApp:wasmJsBrowserDistribution
       - name: Verify the live catalog before publishing Pages
         if: github.ref == 'refs/heads/main' && vars.COMIC_VINE_PROXY_URL != ''
         run: |
