@@ -30,7 +30,7 @@ landscapist="2.4.0"
 paging3 = "3.4.0"
 navigation="2.8.0-alpha10"
 kermit="2.0.4"
-material-icons ="1.7.5"
+material-icons = "1.7.3"
 webview="1.9.40-alpha04"
 #Firebase android
 firebase-android-bom = "33.6.0"
@@ -45,6 +45,7 @@ atomicfu = "0.23.2"
 firebase-gitlive-sdk = "2.1.0"
 
 [libraries]
+material-icons-core = { module = "org.jetbrains.compose.material:material-icons-core", version.ref = "material-icons" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
