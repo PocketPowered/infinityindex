@@ -1,7 +1,6 @@
 package com.wongislandd.infinityindex.infra.viewmodels
 
-import app.cash.paging.PagingConfig
-import app.cash.paging.createPagingConfig
+import androidx.paging.PagingConfig
 import com.wongislandd.infinityindex.ComicConstants
 import com.wongislandd.infinityindex.infra.util.EntityModel
 import com.wongislandd.infinityindex.infra.util.EntityType
@@ -23,7 +22,7 @@ abstract class BaseDetailsViewModel<T : EntityModel>(
 ) {
 
     init {
-        val detailsPagingConfig = createPagingConfig(
+        val detailsPagingConfig = PagingConfig(
             pageSize = ComicConstants.RELATED_DETAILS_MAX_ENTITY_RESULTS,
             enablePlaceholders = false
         )

@@ -1,77 +1,27 @@
 #!/bin/sh
-root_dir=$CI_WORKSPACE_PATH
-repo_dir=$CI_PRIMARY_REPOSITORY_PATH
-jdk_dir="${CI_DERIVED_DATA_PATH}/JDK"
-gradle_dir="${repo_dir}/Common"
-cache_dir="${CI_DERIVED_DATA_PATH}/.gradle"
-jdk_version="20.0.1"
+set -eu
 
-#!/bin/bash
+case "${COMIC_VINE_PROXY_URL:-}" in
+    https://*) ;;
+    *) echo 'Set COMIC_VINE_PROXY_URL to the HTTPS catalog endpoint in the Xcode Cloud workflow.' >&2; exit 1 ;;
+esac
 
-echo ">> [CI] Running ci_post_clone.sh..."
+if /usr/libexec/java_home -v 17 >/dev/null 2>&1; then
+    exit 0
+fi
 
-# Function to generate local.properties
-create_local_properties() {
-  echo ">> [CI] Creating local.properties..."
+case "$(uname -m)" in
+    arm64) jdk_arch=aarch64 ;;
+    x86_64) jdk_arch=x64 ;;
+    *) echo 'Unsupported JDK architecture.' >&2; exit 1 ;;
+esac
 
-  cat <<EOF > /Volumes/workspace/repository/local.properties
-GH_PAT=${GH_PAT}
-PRIVATE_API_KEY=${PRIVATE_API_KEY}
-PUBLIC_API_KEY=${PUBLIC_API_KEY}
-EOF
-
-  echo ">> [CI] local.properties created:"
-  cat /Volumes/workspace/repository/local.properties | grep -v "PRIVATE" | grep -v "GH_PAT" | grep -v "PUBLIC"
-}
-
-# --- Add any other setup steps below ---
-
-# Check if we stored gradle caches in DerivedData.
-recover_cache_files() {
-    
-    echo "\nRecover cache files"
-if [ ! -d $cache_dir ]; then
-        echo " - No valid caches found, skipping"
-        return 0
-    fi
-echo " - Copying gradle cache to ${gradle_dir}"
-    rm -rf "${gradle_dir}/.gradle"
-    cp -r $cache_dir $gradle_dir
-return 0
-}
-# Install the JDK
-install_jdk_if_needed() {
-echo "\nInstall JDK if needed"
-if [[ $(uname -m) == "arm64" ]]; then
-        echo " - Detected M1"
-        arch_type="macos-aarch64"
-    else
-        echo " - Detected Intel"
-        arch_type="macos-x64"
-    fi
-# Location of version / arch detection file.
-    detect_loc="${jdk_dir}/.${jdk_version}.${arch_type}"
-if [ -f $detect_loc ]; then
-        echo " - Found a valid JDK installation, skipping install"
-        return 0
-    fi
-echo " - No valid JDK installation found, installing..."
-tar_name="jdk-${jdk_version}_${arch_type}_bin.tar.gz"
-# Download and un-tar JDK to our defined location.
-    curl -OL "https://download.oracle.com/java/20/archive/${tar_name}"
-    tar xzf $tar_name -C $root_dir
-# Move the JDK to our desired location.
-    rm -rf $jdk_dir
-    mkdir -p $jdk_dir
-    mv "${root_dir}/jdk-${jdk_version}.jdk/Contents/Home" $jdk_dir
-# Some cleanup.
-    rm -r "${root_dir}/jdk-${jdk_version}.jdk"
-    rm $tar_name
-# Add the detection file for subsequent builds.
-    touch $detect_loc
-echo " - Set JAVA_HOME in Xcode Cloud to ${jdk_dir}/Home"
-return 0
-}
-create_local_properties
-recover_cache_files
-install_jdk_if_needed
+jdk_path="$CI_DERIVED_DATA_PATH/infinity-index-jdk"
+mkdir -p "$jdk_path"
+archive="$(mktemp)"
+trap 'rm -f "$archive"' EXIT
+curl --fail --silent --show-error --location --retry 3 \
+    "https://api.adoptium.net/v3/binary/latest/17/ga/mac/$jdk_arch/jdk/hotspot/normal/eclipse" \
+    --output "$archive"
+tar xzf "$archive" --strip-components=1 -C "$jdk_path"
+test -x "$jdk_path/Contents/Home/bin/java"

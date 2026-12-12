@@ -1,6 +1,6 @@
 package com.wongislandd.infinityindex.browse
 
-import app.cash.paging.createPagingConfig
+import androidx.paging.PagingConfig
 import com.wongislandd.infinityindex.infra.util.SliceableViewModel
 import com.wongislandd.infinityindex.infra.util.events.BackChannelEvent
 import com.wongislandd.infinityindex.infra.util.events.EventBus
@@ -26,7 +26,7 @@ class BrowseViewModel(
 ) {
 
     init {
-        val pagingConfig = createPagingConfig(
+        val pagingConfig = PagingConfig(
             pageSize = 3
         )
         listOf(

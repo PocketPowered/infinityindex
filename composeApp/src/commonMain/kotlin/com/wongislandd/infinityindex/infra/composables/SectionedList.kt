@@ -27,7 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.paging.CombinedLoadStates
 import androidx.paging.LoadState
-import app.cash.paging.compose.LazyPagingItems
+import androidx.paging.compose.LazyPagingItems
 import com.wongislandd.infinityindex.ComicConstants
 import com.wongislandd.infinityindex.ComicConstants.RELATED_DETAILS_MAX_ENTITY_RESULTS
 import com.wongislandd.infinityindex.infra.navigation.LocalNavHostController
