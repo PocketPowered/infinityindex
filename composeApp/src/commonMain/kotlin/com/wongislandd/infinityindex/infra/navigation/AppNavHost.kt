@@ -15,6 +15,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import androidx.savedstate.read
 import com.wongislandd.infinityindex.browse.BrowseScreen
 import com.wongislandd.infinityindex.browse.InfinityIndexSplashScreen
 import com.wongislandd.infinityindex.infra.composables.GenericDetailsScreen
@@ -114,9 +115,9 @@ fun AppNavHost(
                             navArgument(TITLE_ARG) { type = NavType.StringType; nullable = true }
                         )
                     ) { backStackEntry ->
-                        val primaryId = backStackEntry.arguments?.getInt(ID_ARG)
+                        val primaryId = backStackEntry.arguments?.read { getIntOrNull(ID_ARG) }
                             ?: throw IllegalArgumentException("Missing ID argument")
-                        val title = backStackEntry.arguments?.getString(TITLE_ARG)
+                        val title = backStackEntry.arguments?.read { getStringOrNull(TITLE_ARG) }
                         when (navItem) {
                             NavigationItem.ComicDetailsScreen -> GenericDetailsScreen<ComicDetailsViewModel>(
                                 primaryId,
@@ -162,11 +163,11 @@ fun AppNavHost(
                             navArgument(TITLE_ARG) { type = NavType.StringType }
                         )
                     ) { backStackEntry ->
-                        val rootEntity = backStackEntry.arguments?.getString(ROOT_ENTITY_ARG)
+                        val rootEntity = backStackEntry.arguments?.read { getStringOrNull(ROOT_ENTITY_ARG) }
                             ?: throw IllegalArgumentException("Missing root entity argument")
-                        val rootEntityId = backStackEntry.arguments?.getInt(ROOT_ENTITY_ID_ARG)
+                        val rootEntityId = backStackEntry.arguments?.read { getIntOrNull(ROOT_ENTITY_ID_ARG) }
                             ?: throw IllegalArgumentException("Missing root entity ID argument")
-                        val title = backStackEntry.arguments?.getString(TITLE_ARG)
+                        val title = backStackEntry.arguments?.read { getStringOrNull(TITLE_ARG) }
 
                         when (navItem) {
                             NavigationItem.RelatedComicListScreen -> {
