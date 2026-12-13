@@ -21,3 +21,7 @@ secrets.properties
 composeApp/release/*
 composeApp/google-services.json
 prefs*
+.env
+.env.*
+supabase/.temp/
+supabase/.branches/

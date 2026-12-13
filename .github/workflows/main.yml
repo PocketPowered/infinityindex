@@ -14,13 +14,24 @@ permissions:
   contents: read
 
 jobs:
+  catalog:
+    name: Live catalog smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 scripts/check_catalog.py
+        env:
+          COMIC_VINE_PROXY_URL: ${{ vars.COMIC_VINE_PROXY_URL }}
+
   build:
     name: Server tests, Android build, and web build
     runs-on: ubuntu-latest
     env:
-      COMIC_VINE_PROXY_URL: ${{ vars.COMIC_VINE_PROXY_URL || 'http://localhost:8080/api/' }}
+      COMIC_VINE_PROXY_URL: ${{ vars.COMIC_VINE_PROXY_URL }}
     steps:
       - uses: actions/checkout@v5
+      - name: Use the configured public catalog
+        run: echo "COMIC_VINE_PROXY_URL=${COMIC_VINE_PROXY_URL:-$(cat catalog.url)}" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -29,15 +40,6 @@ jobs:
         with:
           cache-read-only: false
       - run: ./gradlew --continue :server:test :composeApp:assembleDebug :composeApp:wasmJsBrowserDistribution
-      - name: Verify the live catalog before publishing Pages
-        if: github.ref == 'refs/heads/main' && vars.COMIC_VINE_PROXY_URL != ''
-        run: |
-          case "$COMIC_VINE_PROXY_URL" in
-            https://*) ;;
-            *) echo 'The production catalog URL must use HTTPS.' >&2; exit 1 ;;
-          esac
-          curl --silent --show-error --fail --max-time 15 "${COMIC_VINE_PROXY_URL%/}/issues?limit=1&field_list=id" |
-            python3 -c 'import json, sys; result = json.load(sys.stdin); sys.exit(0 if result.get("status_code") == 1 and result.get("results") else 1)'
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && vars.COMIC_VINE_PROXY_URL != ''
         with:
@@ -47,9 +49,11 @@ jobs:
     name: iOS simulator framework
     runs-on: macos-26
     env:
-      COMIC_VINE_PROXY_URL: ${{ vars.COMIC_VINE_PROXY_URL || 'http://localhost:8080/api/' }}
+      COMIC_VINE_PROXY_URL: ${{ vars.COMIC_VINE_PROXY_URL }}
     steps:
       - uses: actions/checkout@v5
+      - name: Use the configured public catalog
+        run: echo "COMIC_VINE_PROXY_URL=${COMIC_VINE_PROXY_URL:-$(cat catalog.url)}" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -61,7 +65,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main' && vars.COMIC_VINE_PROXY_URL != ''
-    needs: [build, ios]
+    needs: [build, ios, catalog]
     runs-on: ubuntu-latest
     permissions:
       pages: write

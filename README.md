@@ -2,22 +2,19 @@ Infinity Index is a Multiplatform comic-book explorer powered by [Comic Vine](ht
 
 The app is currently listed on the [Play Store here](https://play.google.com/store/apps/details?id=com.wongislandd.infinityindex&hl=en_US)
 
-## Run locally
+## Catalog backend
 
-Use JDK 17 and install Android SDK 36 for Android builds. Get a [Comic Vine API key](https://comicvine.gamespot.com/api/) and set `COMIC_VINE_API_KEY` in the **server** environment. Comic Vine limits the API to non-commercial use.
+Android, Apple, desktop and web builds use the public endpoint in `catalog.url` unless overridden with `COMIC_VINE_PROXY_URL`. Run `python3 scripts/check_catalog.py` to check browsing, details, search pagination and the Pages origin.
 
-```sh
-./gradlew :server:run
-./gradlew :composeApp:run
-```
+The `infinity-index` Supabase Edge Function shares an existing project. Only the function and the private `infinity_index` schema belong to this repository. Apply only this application's migration and deploy only this function. Never reset the shared project or prune unrelated functions. Set `INFINITY_INDEX_COMIC_VINE_KEY` in the Edge Function secrets dashboard. Project secrets are visible to other functions in the same project. Comic Vine permits non-commercial use only.
 
-The app defaults to `http://localhost:8080/api/`. To test from an Android emulator, build with `COMIC_VINE_PROXY_URL=http://10.0.2.2:8080/api/`. For a local web build, set `COMIC_VINE_WEB_ORIGIN` on the server to the exact development browser origin (including its port).
+The publishable path key grants catalog access only. It is visible in the clients and cannot prevent copying. Server-side controls validate parameters, limit each resource to 180 upstream requests per rolling hour, and cache results for ten minutes in 128 bounded slots. The cache uses hashed request paths. Expired entries are ignored until overwritten.
 
-## Release
+## Development and release
 
-- Run `./gradlew :server:installDist` and deploy the resulting JVM distribution to a single instance behind HTTPS. Set `COMIC_VINE_API_KEY` on that instance. The server uses `PORT` when provided. Its in-memory cache and upstream request limit are per instance.
-- Set the public HTTPS URL ending in `/api/` as `COMIC_VINE_PROXY_URL` in both the GitHub Actions repository variables and the Xcode Cloud workflow. The app build needs the URL only. GitHub Pages deployment checks for live catalog data first. If Pages is configured to serve a branch, select GitHub Actions as the source in Pages settings.
-- For Android, pass the same URL to the release build and sign the App Bundle using the existing Play upload key. Add the Firebase `google-services.json` to `composeApp/` if using the existing Firebase project.
+Use JDK 17 and Android SDK 36. To run a local proxy, set `COMIC_VINE_API_KEY` on the Ktor server and start `./gradlew :server:run`. Set the client override to `http://localhost:8080/api/` or `http://10.0.2.2:8080/api/` on an Android emulator. A local web build needs the matching `COMIC_VINE_WEB_ORIGIN` on that server.
+
+Sign the Android bundle with the existing Play upload key. Include `composeApp/google-services.json` to enable Firebase. For Pages, select GitHub Actions as the source and set the repository variable `COMIC_VINE_PROXY_URL` to the HTTPS endpoint. Publishing requires passing builds and live catalog checks.
 
 <h1>Android</h1>
 

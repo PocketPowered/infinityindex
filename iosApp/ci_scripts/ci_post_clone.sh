@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 
-case "${COMIC_VINE_PROXY_URL:-}" in
+catalog_url="${COMIC_VINE_PROXY_URL:-$(cat "$(dirname "$0")/../../catalog.url")}"
+case "$catalog_url" in
     https://*) ;;
     *) echo 'Set COMIC_VINE_PROXY_URL to the HTTPS catalog endpoint in the Xcode Cloud workflow.' >&2; exit 1 ;;
 esac

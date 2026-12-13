@@ -23,7 +23,7 @@ if (file("google-services.json").isFile) {
 
 val comicVineProxyUrl = providers.gradleProperty("COMIC_VINE_PROXY_URL")
     .orElse(providers.environmentVariable("COMIC_VINE_PROXY_URL"))
-    .orElse("http://localhost:8080/api/")
+    .orElse(providers.fileContents(rootProject.layout.projectDirectory.file("catalog.url")).asText.map { it.trim() })
     .get()
     .trimEnd('/') + "/"
 
