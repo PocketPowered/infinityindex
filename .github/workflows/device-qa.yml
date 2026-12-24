@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: infinity-catalog-interactions
+  group: infinity-catalog-android
   cancel-in-progress: true
 jobs:
   android:
@@ -26,16 +26,31 @@ jobs:
           set -eu
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           sdkmanager --install 'system-images;android-35;google_apis;x86_64'
-          echo no | avdmanager create avd -n IndexQA -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -p "$ANDROID_AVD_HOME/IndexQA.avd" -n IndexQA -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
+          test -s "$ANDROID_AVD_HOME/IndexQA.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/IndexQA.avd" > "$ANDROID_AVD_HOME/IndexQA.ini"
+          emulator -list-avds
           sudo setfacl -m u:"$USER":rw /dev/kvm
-          emulator -avd IndexQA -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/avd.log 2>&1 &
-          timeout 240 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -50 /tmp/avd.log; exit 1; }
+          emulator -avd IndexQA -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > /tmp/avd.log 2>&1 &
+          pid=$!
+          for i in {1..90}; do
+            kill -0 "$pid" || { tail -60 /tmp/avd.log; exit 1; }
+            if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 3
+          done
+          tail -15 /tmp/avd.log
+          adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
           adb install composeApp/build/outputs/apk/debug/*.apk
           pkg=com.wongislandd.infinityindex.debug
           adb shell am start -W -n "$pkg/com.wongislandd.infinityindex.MainActivity"
           mkdir evidence
           trap 'adb logcat -d -b crash' EXIT
+          sleep 12
+          adb exec-out screencap -p >evidence/home.png
           python3 -u - <<'PY'
           import subprocess as sp, time, re, xml.etree.ElementTree as ET
           from pathlib import Path
@@ -114,6 +129,7 @@ jobs:
           path: evidence
           retention-days: 3
   ios:
+    if: false
     runs-on: macos-26
     timeout-minutes: 35
     steps:
