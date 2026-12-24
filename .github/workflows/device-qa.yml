@@ -1,11 +1,11 @@
-name: Infinity Index device QA
+name: Infinity Index catalog interactions
 on:
   push:
     branches: [codex/infinity-index-device-qa]
 permissions:
   contents: read
 concurrency:
-  group: infinity-device-tests
+  group: infinity-catalog-interactions
   cancel-in-progress: true
 jobs:
   android:
@@ -35,20 +35,78 @@ jobs:
           pkg=com.wongislandd.infinityindex.debug
           adb shell am start -W -n "$pkg/com.wongislandd.infinityindex.MainActivity"
           mkdir evidence
-          sleep 20
-          adb exec-out screencap -p > evidence/home.png
-          adb shell uiautomator dump /sdcard/home.xml
-          adb pull /sdcard/home.xml evidence/
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          for node in ET.parse('evidence/home.xml').iter('node'):
-              a=node.attrib
-              if a['text'] or a['content-desc'] or a['clickable']=='true':
-                  print(a['class'],a['text'][:100],a['content-desc'][:80],a['bounds'])
+          trap 'adb logcat -d -b crash' EXIT
+          python3 -u - <<'PY'
+          import subprocess as sp, time, re, xml.etree.ElementTree as ET
+          from pathlib import Path
+          out = Path("evidence")
+          def adb(*args):
+              return sp.check_output(["adb", *map(str,args)], timeout=25)
+          def state():
+              for _ in range(4):
+                  if b'dumped' in adb("shell","uiautomator","dump","/sdcard/window.xml").lower():
+                      data = adb('exec-out','cat','/sdcard/window.xml')
+                      (out/'last.xml').write_bytes(data)
+                      nodes = ET.fromstring(data)
+                      return [(v, [int(n) for n in re.findall(r"\d+", x.get("bounds"))]) for x in nodes.iter('node') for v in (x.get("text"),x.get("content-desc")) if v]
+                  time.sleep(1)
+              raise RuntimeError("No Android view hierarchy")
+          def capture(label):
+              (out/(label+'.png')).write_bytes(adb("exec-out","screencap","-p"))
+              (out/(label+'.xml')).write_bytes((out/'last.xml').read_bytes())
+              print('Captured',label,flush=True)
+          def tap(box):
+              a,b,c,d=box
+              adb("shell","input","tap",(a+c)//2,(b+d)//2)
+              time.sleep(1.2)
+          def expect(pattern,scrolls=0,timeout=40):
+              end=time.monotonic()+timeout
+              while True:
+                  items=state()
+                  print([v[:65] for v,b in items][:20],flush=True)
+                  for value,box in items:
+                      if re.search(pattern,value,re.I):
+                          return box
+                  if time.monotonic()>end:
+                      raise AssertionError(pattern)
+                  if scrolls:
+                      adb("shell","input","swipe",550,1650,550,925,450)
+                      scrolls-=1
+                  time.sleep(1)
+          try:
+              expect(r'^Comics \([\d,]+\)')
+              capture('browse')
+              for _ in range(9):
+                  items=state()
+                  section=next((b for v,b in items if v.startswith("Characters")),None)
+                  if section and section[1] < 1750:
+                      controls=[b for v,b in items if v=="See all" and abs((b[1]+b[3]-section[1]-section[3])/2)<100]
+                      if controls:
+                          tap(controls[0])
+                          break
+                  adb("shell","input","swipe",550,1650,550,940,450)
+                  time.sleep(1)
+              else:
+                  raise AssertionError("Characters section or See all missing")
+              tap(expect("^Search$"))
+              expect("^Submit Search$")
+              adb("shell","input","text","Spider-Man")
+              tap(expect("^Submit Search$"))
+              result=expect("^Spider-Man$")
+              capture("results")
+              tap(result)
+              expect("Description|Character Profile|Peter (Benjamin )?Parker|Real Name|Issue Appearances",scrolls=2)
+              capture("detail")
+              adb("shell","input","keyevent","KEYCODE_BACK")
+              time.sleep(1.5)
+              expect("^Search$")
+              expect("^Spider-Man$")
+              capture("return")
+              print("PASS: populated browse, character search, Spider-Man details, return to results")
+          except Exception:
+              capture("failure")
+              raise
           PY
-          adb logcat -d -b crash
-          adb shell pidof "$pkg"
-          grep -q "$pkg" evidence/home.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -67,32 +125,78 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
-      - name: Build and launch on iPhone
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - name: Run the catalog flow in XCTest
         run: |
           set -euo pipefail
           id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for group in json.load(sys.stdin)["devices"].values() for d in group if d["name"].startswith("iPhone")))')
           xcrun simctl boot "$id"
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -destination "platform=iOS Simulator,id=$id" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO build > /tmp/ios.log 2>&1 || { tail -100 /tmp/ios.log; exit 1; }
-          app=$(find "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
-          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
-          xcrun simctl bootstatus "$id" -b
-          xcrun simctl install "$id" "$app"
-          xcrun simctl launch "$id" "$bundle"
-          mkdir evidence
-          sleep 20
-          xcrun simctl io "$id" screenshot evidence/home.png
-          cat >/tmp/read.swift <<'SWIFT'
-          import Vision
-          let request = VNRecognizeTextRequest()
-          try VNImageRequestHandler(url: URL(fileURLWithPath: "evidence/home.png")).perform([request])
-          for item in request.results ?? [] { print(item.topCandidates(1).first?.string ?? "") }
+          gem install xcodeproj -v 1.27.0 --no-document
+          cat >iosApp/CatalogUITests.swift <<'SWIFT'
+          import XCTest
+          
+          final class CatalogUITests: XCTestCase {
+              let app = XCUIApplication()
+              func match(_ pattern: String) -> XCUIElement {
+                  return app.descendants(matching: .any).matching(NSPredicate(format:"label MATCHES[c] %@",pattern)).firstMatch
+              }
+              func find(_ pattern: String, timeout: TimeInterval = 20) throws -> XCUIElement {
+                  let e = match(pattern)
+                  guard e.waitForExistence(timeout:timeout) else {
+                      print(app.debugDescription.prefix(4000))
+                      throw NSError(domain:"Missing element: \(pattern)",code:1)
+                  }
+                  return e
+              }
+              func testLiveSearch() throws {
+                  continueAfterFailure = false
+                  app.launch()
+                  _ = try find(".*Comics.*[0-9].*", timeout:45)
+                  print("Loaded populated comic list")
+                  let header = match("Characters.*")
+                  for _ in 0..<7 {
+                      if header.exists && header.isHittable && header.frame.midY < app.frame.height - 90 { break }
+                      app.coordinate(withNormalizedOffset:CGVector(dx:0.45,dy:0.77)).press(forDuration:0.12,thenDragTo:app.coordinate(withNormalizedOffset:CGVector(dx:0.45,dy:0.37)))
+                  }
+                  XCTAssertTrue(header.isHittable)
+                  let links = app.descendants(matching:.any).matching(NSPredicate(format:"label CONTAINS[c] %@", "See all")).allElementsBoundByIndex
+                  let link = try XCTUnwrap(links.first { $0.isHittable && abs($0.frame.midY-header.frame.midY) < 34 })
+                  link.tap()
+                  try find("Search").tap()
+                  let field = app.textFields.firstMatch
+                  if field.waitForExistence(timeout:3) { field.tap(); field.typeText("Spider-Man") }
+                  else { app.typeText("Spider-Man") }
+                  try find("Submit Search").tap()
+                  let result = try find("Spider-Man", timeout:40)
+                  result.tap()
+                  _ = try find(".*(Description|Character Profile|Peter (Benjamin )?Parker|Real Name|Issue Appearances).*",timeout:40)
+                  print("Loaded Spider-Man details")
+                  try find("Back").tap()
+                  _ = try find("Search")
+                  _ = try find("Spider-Man")
+                  print("PASS: populated browse, character search, Spider-Man details, return to results")
+              }
+          }
           SWIFT
-          swift /tmp/read.swift | tee evidence/home.txt
-          xcrun simctl spawn "$id" launchctl list | grep -F "$bundle"
-          grep -Ei 'comics|characters|creators|series|issues|volumes' evidence/home.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: iphone-ui
-          path: evidence
-          retention-days: 3
+          ruby - <<'RUBY'
+          require 'xcodeproj'
+          project=Xcodeproj::Project.open('iosApp/iosApp.xcodeproj')
+          app=project.targets.find { |t| t.name=='iosApp' }
+          tests=project.new_target(:ui_test_bundle, 'CatalogUITests', :ios, '15.3')
+          tests.add_dependency(app)
+          tests.add_file_references([project.main_group.new_file("CatalogUITests.swift")])
+          tests.build_configurations.each do |c|
+            c.build_settings.merge!({'TEST_TARGET_NAME'=>'iosApp', 'GENERATE_INFOPLIST_FILE'=>'YES','PRODUCT_BUNDLE_IDENTIFIER'=>'com.wongislandd.indexqa','SWIFT_VERSION'=>'5.0','TARGETED_DEVICE_FAMILY'=>'1,2'})
+          end
+          project.save
+          scheme=Xcodeproj::XCScheme.new
+          scheme.add_build_target(app)
+          scheme.add_test_target(tests)
+          scheme.set_launch_target(app)
+          scheme.save_as(project.path, 'DeviceTests', true)
+          RUBY
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme DeviceTests -configuration Debug -destination "platform=iOS Simulator,id=$id" -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/derived" test > /tmp/ui.log 2>&1 || { grep -i 'error:' /tmp/ui.log | tail -20 || true; tail -110 /tmp/ui.log; exit 1; }
+          tail -40 /tmp/ui.log
+          grep -q 'testLiveSearch.*passed' /tmp/ui.log
