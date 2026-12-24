@@ -50,6 +50,10 @@ abstract class BaseListPagingSlice<NETWORK_TYPE, LOCAL_TYPE : EntityModel>(
     private var pagingConfig: PagingConfig = getDefaultPagingConfig()
     private var maxPageLimit: Int? = null
 
+    fun refresh() {
+        currentPagingSource?.invalidate()
+    }
+
     override fun afterInit() {
         // If this is a list for a root entity, we don't need to wait on anything
         if (shouldInitiallyLoad()) {
@@ -209,7 +213,7 @@ abstract class BaseListPagingSlice<NETWORK_TYPE, LOCAL_TYPE : EntityModel>(
             dataUpdateRequired = true
         }
         if (dataUpdateRequired) {
-            currentPagingSource?.invalidate()
+            refresh()
         }
     }
 

@@ -78,15 +78,13 @@ fun <T : EntityModel> SectionedEntityList(
                 when {
                     // Placeholder cards
                     loadState.isInitializing() -> {
-                        val backupNumGhostCards =
-                            if (useCase == EntitiesListUseCase.DETAILS) RELATED_DETAILS_MAX_ENTITY_RESULTS else ComicConstants.LIST_PAGE_SIZE
-                        val numGhostCards = totalItemCount ?: backupNumGhostCards
-                        repeat(
-                            numGhostCards
-                        ) {
-                            item {
-                                GhostEntityCard()
-                            }
+                        val limit = if (useCase == EntitiesListUseCase.DETAILS) {
+                            RELATED_DETAILS_MAX_ENTITY_RESULTS
+                        } else {
+                            ComicConstants.LIST_PAGE_SIZE
+                        }
+                        items(count = (totalItemCount ?: limit).coerceIn(0, limit)) {
+                            GhostEntityCard()
                         }
                     }
 
