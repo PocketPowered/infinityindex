@@ -47,7 +47,7 @@ jobs:
 
   ios:
     name: iOS simulator framework
-    runs-on: macos-26
+    runs-on: macos-15
     env:
       COMIC_VINE_PROXY_URL: ${{ vars.COMIC_VINE_PROXY_URL }}
     steps:
