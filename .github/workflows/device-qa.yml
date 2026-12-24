@@ -1,0 +1,98 @@
+name: Infinity Index device QA
+on:
+  push:
+    branches: [codex/infinity-index-device-qa]
+permissions:
+  contents: read
+concurrency:
+  group: infinity-device-tests
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - run: ./gradlew :composeApp:assembleDebug
+      - name: Boot Android and inspect live catalog
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager --install 'system-images;android-35;google_apis;x86_64'
+          echo no | avdmanager create avd -n IndexQA -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
+          sudo setfacl -m u:"$USER":rw /dev/kvm
+          emulator -avd IndexQA -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/avd.log 2>&1 &
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -50 /tmp/avd.log; exit 1; }
+          adb shell input keyevent 82
+          adb install composeApp/build/outputs/apk/debug/*.apk
+          pkg=com.wongislandd.infinityindex.debug
+          adb shell am start -W -n "$pkg/com.wongislandd.infinityindex.MainActivity"
+          mkdir evidence
+          sleep 20
+          adb exec-out screencap -p > evidence/home.png
+          adb shell uiautomator dump /sdcard/home.xml
+          adb pull /sdcard/home.xml evidence/
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          for node in ET.parse('evidence/home.xml').iter('node'):
+              a=node.attrib
+              if a['text'] or a['content-desc'] or a['clickable']=='true':
+                  print(a['class'],a['text'][:100],a['content-desc'][:80],a['bounds'])
+          PY
+          adb logcat -d -b crash
+          adb shell pidof "$pkg"
+          grep -q "$pkg" evidence/home.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-ui
+          path: evidence
+          retention-days: 3
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build and launch on iPhone
+        run: |
+          set -euo pipefail
+          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for group in json.load(sys.stdin)["devices"].values() for d in group if d["name"].startswith("iPhone")))')
+          xcrun simctl boot "$id"
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -destination "platform=iOS Simulator,id=$id" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO build > /tmp/ios.log 2>&1 || { tail -100 /tmp/ios.log; exit 1; }
+          app=$(find "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" "$app"
+          xcrun simctl launch "$id" "$bundle"
+          mkdir evidence
+          sleep 20
+          xcrun simctl io "$id" screenshot evidence/home.png
+          cat >/tmp/read.swift <<'SWIFT'
+          import Vision
+          let request = VNRecognizeTextRequest()
+          try VNImageRequestHandler(url: URL(fileURLWithPath: "evidence/home.png")).perform([request])
+          for item in request.results ?? [] { print(item.topCandidates(1).first?.string ?? "") }
+          SWIFT
+          swift /tmp/read.swift | tee evidence/home.txt
+          xcrun simctl spawn "$id" launchctl list | grep -F "$bundle"
+          grep -Ei 'comics|characters|creators|series|issues|volumes' evidence/home.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-ui
+          path: evidence
+          retention-days: 3
