@@ -114,6 +114,12 @@ kotlin {
             implementation(libs.ktor.client.darwin)
             implementation(libs.bundles.datastore)
         }
+        val desktopTest by getting {
+            dependencies {
+                implementation(libs.kotlin.test.junit)
+                implementation(libs.ktor.client.mock)
+            }
+        }
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
