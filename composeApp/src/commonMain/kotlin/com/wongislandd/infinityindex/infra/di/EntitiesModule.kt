@@ -75,7 +75,7 @@ import com.wongislandd.infinityindex.viewmodels.slices.SingleCreatorSlice
 import com.wongislandd.infinityindex.viewmodels.slices.SingleEventSlice
 import com.wongislandd.infinityindex.viewmodels.slices.SingleSeriesSlice
 import com.wongislandd.infinityindex.viewmodels.slices.SingleStorySlice
-import org.koin.compose.viewmodel.dsl.viewModelOf
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module

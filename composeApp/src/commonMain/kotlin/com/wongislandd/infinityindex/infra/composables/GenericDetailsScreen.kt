@@ -36,9 +36,7 @@ import com.wongislandd.infinityindex.ui.EventDetails
 import com.wongislandd.infinityindex.ui.SeriesDetails
 import com.wongislandd.infinityindex.ui.StoryDetails
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 
-@OptIn(KoinExperimentalAPI::class)
 @Composable
 inline fun <reified T : BaseDetailsViewModel<out EntityModel>> GenericDetailsScreen(
     primaryId: Int,

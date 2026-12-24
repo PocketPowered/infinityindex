@@ -105,7 +105,7 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
             implementation(libs.koin.composeViewModel)
-            implementation(libs.bundles.landscapist)
+            implementation(libs.landscapist.coil)
             implementation(libs.bundles.paging3)
             implementation(libs.androidx.navigation)
             implementation(libs.kermit)
