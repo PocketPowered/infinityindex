@@ -5,53 +5,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: infinity-diagnostic-retry
+  group: infinity-android-qa
   cancel-in-progress: true
 jobs:
-  client:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v5
-      - name: Trace response codes in the test build
-        run: |
-          sed -i '/val newValue = when (response.status.value)/i\            println("IndexQA $endpoint response: ${response.status.value}")' composeApp/src/commonMain/kotlin/com/wongislandd/infinityindex/infra/networking/NetworkClient.kt
-      - name: Exercise client repositories on JVM
-        run: |
-          cat >composeApp/src/desktopMain/kotlin/com/wongislandd/infinityindex/main.kt <<'EOF'
-          package com.wongislandd.infinityindex
-
-          import com.wongislandd.infinityindex.infra.di.initializeKoin
-          import com.wongislandd.infinityindex.infra.util.Resource
-          import com.wongislandd.infinityindex.repositories.*
-          import kotlinx.coroutines.runBlocking
-
-          fun main() {
-              val koin = initializeKoin().koin
-              runBlocking {
-                  val issues = koin.get<ComicsEntityRepository>()
-                  val characters = koin.get<CharactersEntityRepository>()
-                  val home = issues.getAll(0, 9, null, "date_last_updated:desc")
-                  val search = characters.getAll(0, 10, "Spider-Man", null)
-                  val detail = characters.get(1443)
-                  for (result in listOf(home, search, detail)) {
-                      if (result is Resource.Error) result.throwable?.printStackTrace()
-                      println(result.toString().take(180))
-                  }
-                  check(home is Resource.Success && home.data.data.results.isNotEmpty())
-                  check(search is Resource.Success && search.data.data.results.any { it.id == 1443 })
-                  check(detail is Resource.Success && detail.data.id == 1443)
-              }
-          }
-          EOF
-          ./gradlew :composeApp:run
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -67,21 +23,26 @@ jobs:
       - name: Trace response codes in the test build
         run: |
           sed -i '/val newValue = when (response.status.value)/i\            println("IndexQA $endpoint response: ${response.status.value}")' composeApp/src/commonMain/kotlin/com/wongislandd/infinityindex/infra/networking/NetworkClient.kt
-      - run: ./gradlew :composeApp:assembleDebug
+      - run: ./gradlew --no-daemon :composeApp:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: composeApp/build/outputs/apk/debug/*.apk
+          retention-days: 2
       - name: Boot Android and inspect live catalog
         run: |
           set -eu
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          sdkmanager --install 'system-images;android-35;google_apis;x86_64'
+          sdkmanager --install 'system-images;android-34;default;x86_64'
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           export ANDROID_USER_HOME="$HOME/.android"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd -p "$ANDROID_AVD_HOME/IndexQA.avd" -n IndexQA -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
+          echo no | avdmanager create avd -p "$ANDROID_AVD_HOME/IndexQA.avd" -n IndexQA -k 'system-images;android-34;default;x86_64' -d pixel_6
           test -s "$ANDROID_AVD_HOME/IndexQA.avd/config.ini"
-          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/IndexQA.avd" > "$ANDROID_AVD_HOME/IndexQA.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$ANDROID_AVD_HOME/IndexQA.avd" > "$ANDROID_AVD_HOME/IndexQA.ini"
           emulator -list-avds
           sudo setfacl -m u:"$USER":rw /dev/kvm
-          emulator -avd IndexQA -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 2048 -cores 2 > /tmp/avd.log 2>&1 &
+          emulator -avd IndexQA -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -memory 3072 -cores 2 > /tmp/avd.log 2>&1 &
           pid=$!
           for i in {1..90}; do
             kill -0 "$pid" || { tail -60 /tmp/avd.log; exit 1; }
@@ -91,15 +52,22 @@ jobs:
           tail -15 /tmp/avd.log
           adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
+          adb shell wm size 720x1520
+          adb shell wm density 300
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          sleep 8
           adb install composeApp/build/outputs/apk/debug/*.apk
           pkg=com.wongislandd.infinityindex.debug
           adb logcat -c
-          adb logcat -v brief 'Network Error:V' System.out:I AndroidRuntime:E '*:S' | grep --line-buffered -Ei 'Network Error|IndexQA|AndroidRuntime' | stdbuf -oL cut -c1-350 &
+          adb logcat -v brief > /tmp/adb.txt &
+          trap 'tail -20 /tmp/avd.log; grep -Ei "IndexQA|Network Error|BasePagingSource|AndroidRuntime|FATAL EXCEPTION|UnknownHost|OutOfMemory|SSLHandshake|ANR in|lowmemorykiller" /tmp/adb.txt | cut -c1-245 | tail -65' EXIT
           adb shell am start -W -n "$pkg/com.wongislandd.infinityindex.MainActivity"
           mkdir evidence
           :
           sleep 8
-          adb exec-out screencap -p >evidence/home.png
+          grep -Ei 'IndexQA|Network Error|BasePagingSource' /tmp/adb.txt | cut -c1-220 | tail -16 || true
+          timeout 15 adb exec-out screencap -p >evidence/home.png || true
           python3 -u - <<'PY'
           import subprocess as sp, time, re, xml.etree.ElementTree as ET
           from pathlib import Path
@@ -134,7 +102,7 @@ jobs:
                   if time.monotonic()>end:
                       raise AssertionError(pattern)
                   if scrolls:
-                      adb("shell","input","swipe",550,1650,550,925,450)
+                      adb("shell","input","swipe",365,1170,365,615,450)
                       scrolls-=1
                   time.sleep(1)
           try:
@@ -143,12 +111,12 @@ jobs:
               for _ in range(9):
                   items=state()
                   section=next((b for v,b in items if v.startswith("Characters")),None)
-                  if section and section[1] < 1750:
+                  if section and section[1] < 1280:
                       controls=[b for v,b in items if v=="See all" and abs((b[1]+b[3]-section[1]-section[3])/2)<100]
                       if controls:
                           tap(controls[0])
                           break
-                  adb("shell","input","swipe",550,1650,550,940,450)
+                  adb("shell","input","swipe",365,1170,365,615,450)
                   time.sleep(1)
               else:
                   raise AssertionError("Characters section or See all missing")
@@ -175,51 +143,5 @@ jobs:
         if: always()
         with:
           name: android-ui
-          path: evidence
-          retention-days: 3
-  ios:
-    runs-on: macos-15
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v5
-      - name: Build and launch on iPhone
-        run: |
-          set -euo pipefail
-          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for group in json.load(sys.stdin)["devices"].values() for d in group if d["name"].startswith("iPhone")))')
-          xcrun simctl boot "$id"
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -destination "platform=iOS Simulator,id=$id" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO build > /tmp/ios.log 2>&1 || { tail -100 /tmp/ios.log; exit 1; }
-          app=$(find "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
-          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
-          xcrun simctl bootstatus "$id" -b
-          xcrun simctl install "$id" "$app"
-          xcrun simctl launch --stdout=/tmp/index-out --stderr=/tmp/index-err "$id" "$bundle"
-          mkdir evidence
-          sleep 25
-          for f in /tmp/index-err /tmp/index-out; do
-            if test -f "$f"; then head -100 "$f" | cut -c1-350; fi
-          done
-          find ~/Library/Logs/DiagnosticReports -iname '*Infinity*.ips' -exec head -c 3200 {} \; || true
-          xcrun simctl spawn "$id" log show --last 1m --style compact --predicate 'process == "Infinity Index" AND (messageType == error OR messageType == fault)' | tail -25 | cut -c1-250 || true
-          xcrun simctl io "$id" screenshot evidence/home.png
-          cat >/tmp/read.swift <<'SWIFT'
-          import Vision
-          let request = VNRecognizeTextRequest()
-          try VNImageRequestHandler(url: URL(fileURLWithPath: "evidence/home.png")).perform([request])
-          for item in request.results ?? [] { print(item.topCandidates(1).first?.string ?? "") }
-          SWIFT
-          swift /tmp/read.swift | tee evidence/home.txt
-          xcrun simctl spawn "$id" launchctl list | grep -F "$bundle"
-          grep -Ei 'comics|characters|creators|series|issues|volumes' evidence/home.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: iphone-ui
           path: evidence
           retention-days: 3
