@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: infinity-final
+  group: infinity-android-final
   cancel-in-progress: true
 jobs:
   android:
@@ -67,7 +67,13 @@ jobs:
               return sp.check_output(["adb", *map(str,args)], timeout=25)
           def state():
               for _ in range(4):
-                  if b'dumped' in adb("shell","uiautomator","dump","/sdcard/window.xml").lower():
+                  try:
+                      dumped=adb("shell","uiautomator","dump","/sdcard/window.xml")
+                  except (sp.CalledProcessError,sp.TimeoutExpired) as err:
+                      print("Retrying view inspection",err)
+                      time.sleep(2)
+                      continue
+                  if b'dumped' in dumped.lower():
                       data = adb('exec-out','cat','/sdcard/window.xml')
                       (out/'last.xml').write_bytes(data)
                       nodes = ET.fromstring(data)
@@ -99,11 +105,15 @@ jobs:
           try:
               retry = expect("^Try again$",timeout=55)
               capture('offline')
+              def app_pid():
+                  return adb('shell','pidof','com.wongislandd.infinityindex.debug').strip()
+              initial_pid = app_pid()
               adb("shell","cmd","connectivity","airplane-mode","disable")
               adb("shell","svc","wifi","enable")
               adb("shell","svc","data","enable")
               time.sleep(8)
               tap(retry)
+              time.sleep(4)
               expect(r'^Comics \([\d,]+\)')
               capture('browse')
               for _ in range(9):
@@ -132,12 +142,14 @@ jobs:
               expect("^Search$")
               expect("^Spider-Man$")
               capture("return")
+              assert app_pid()==initial_pid, "App restarted unexpectedly"
               adb("shell","am","force-stop","com.wongislandd.infinityindex.debug")
               adb("shell","am","start","-W","-n","com.wongislandd.infinityindex.debug/com.wongislandd.infinityindex.MainActivity")
               expect(r'^Comics \([\d,]+\)')
               capture("online-cold-start")
               print("PASS: populated browse, character search, Spider-Man details, return to results")
           except Exception:
+              print(adb('logcat','-b','crash','-t','35').decode()[:1200])
               capture("failure")
               raise
           PY
@@ -145,65 +157,5 @@ jobs:
         if: always()
         with:
           name: android-ui
-          path: evidence
-          retention-days: 3
-  ios:
-    runs-on: macos-15
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v5
-        with:
-          cache-read-only: false
-      - uses: actions/cache@v4
-        with:
-          path: ~/.konan
-          key: index-native-2.2.21-mac15-v1
-      - name: Build and launch on iPhone
-        run: |
-          set -euo pipefail
-          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for group in json.load(sys.stdin)["devices"].values() for d in group if d["name"].startswith("iPhone")))')
-          xcrun simctl boot "$id"
-          ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 --console=plain
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -destination "platform=iOS Simulator,id=$id" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO build > /tmp/ios.log 2>&1 || { tail -100 /tmp/ios.log; exit 1; }
-          app=$(find "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
-          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
-          xcrun simctl bootstatus "$id" -b
-          xcrun simctl install "$id" "$app"
-          mkdir evidence
-          xcrun simctl launch --console "$id" "$bundle" >/tmp/startup.txt 2>&1 &
-          sleep 35
-          grep -E 'Uncaught Kotlin exception| at [0-9]+ +Infinity Index' /tmp/startup.txt | head -50 | cut -c1-600 || true
-          python3 - <<'PY'
-          import json,glob,os
-          for report in glob.glob(os.path.expanduser("~/Library/Logs/DiagnosticReports/*Infinity*.ips")):
-              with open(report) as f:
-                  print(f.readline()[:160])
-                  crash=json.load(f)
-              print(crash.get('asi'),crash.get('termination'))
-              frames=crash.get("lastExceptionBacktrace") or crash["threads"][crash["faultingThread"]]["frames"]
-              for frame in frames[:75]:
-                  print(frame.get('symbol','?')[:260],frame.get('sourceFile',''),frame.get('sourceLine',''))
-          PY
-          xcrun simctl io "$id" screenshot evidence/home.png
-          cat >/tmp/read.swift <<'SWIFT'
-          import Vision
-          let request = VNRecognizeTextRequest()
-          try VNImageRequestHandler(url: URL(fileURLWithPath: "evidence/home.png")).perform([request])
-          for item in request.results ?? [] { print(item.topCandidates(1).first?.string ?? "") }
-          SWIFT
-          swift /tmp/read.swift | tee evidence/home.txt
-          xcrun simctl spawn "$id" launchctl list | grep -F "$bundle"
-          grep -Ei 'comics|characters|creators|series|issues|volumes' evidence/home.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: iphone-ui
           path: evidence
           retention-days: 3

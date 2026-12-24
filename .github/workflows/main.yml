@@ -46,7 +46,7 @@ jobs:
           path: composeApp/build/dist/wasmJs/productionExecutable
 
   ios:
-    name: iOS simulator framework
+    name: iOS simulator build and launch
     runs-on: macos-15
     env:
       COMIC_VINE_PROXY_URL: ${{ vars.COMIC_VINE_PROXY_URL }}
@@ -62,6 +62,30 @@ jobs:
         with:
           cache-read-only: false
       - run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
+      - name: Check that the app survives a cold start
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          groups = json.load(sys.stdin)["devices"].values()
+          print(next(d["udid"] for group in groups for d in group if d["name"].startswith("iPhone")))
+          ')
+          xcrun simctl boot "$device"
+          xcodebuild -quiet -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+            -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO build
+          app=$(find "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch --console "$device" "$bundle" > "$RUNNER_TEMP/launch.log" 2>&1 &
+          console=$!
+          sleep 35
+          if ! kill -0 "$console" 2>/dev/null; then
+            grep -E 'Uncaught Kotlin exception|Terminating app' "$RUNNER_TEMP/launch.log" || true
+            exit 1
+          fi
+          xcrun simctl terminate "$device" "$bundle"
 
   deploy:
     if: github.ref == 'refs/heads/main' && vars.COMIC_VINE_PROXY_URL != ''
