@@ -42,7 +42,7 @@ jobs:
           printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$ANDROID_AVD_HOME/IndexQA.avd" > "$ANDROID_AVD_HOME/IndexQA.ini"
           emulator -list-avds
           sudo setfacl -m u:"$USER":rw /dev/kvm
-          emulator -avd IndexQA -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -memory 3072 -cores 2 > /tmp/avd.log 2>&1 &
+          emulator -avd IndexQA -no-window -no-audio -no-boot-anim -no-snapshot -gpu off -feature -Vulkan -memory 3072 -cores 2 > /tmp/avd.log 2>&1 &
           pid=$!
           for i in {1..90}; do
             kill -0 "$pid" || { tail -60 /tmp/avd.log; exit 1; }
@@ -52,6 +52,7 @@ jobs:
           tail -15 /tmp/avd.log
           adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
+          adb shell settings put global auto_time 1
           adb shell wm size 720x1520
           adb shell wm density 300
           adb shell settings put global window_animation_scale 0
@@ -59,6 +60,10 @@ jobs:
           sleep 8
           adb install composeApp/build/outputs/apk/debug/*.apk
           pkg=com.wongislandd.infinityindex.debug
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          sleep 3
           adb logcat -c
           adb logcat -v brief > /tmp/adb.txt &
           trap 'tail -20 /tmp/avd.log; grep -Ei "IndexQA|Network Error|BasePagingSource|AndroidRuntime|FATAL EXCEPTION|UnknownHost|OutOfMemory|SSLHandshake|ANR in|lowmemorykiller" /tmp/adb.txt | cut -c1-245 | tail -65' EXIT
@@ -106,6 +111,13 @@ jobs:
                       scrolls-=1
                   time.sleep(1)
           try:
+              retry = expect("^Try again$",timeout=55)
+              capture('offline')
+              adb("shell","cmd","connectivity","airplane-mode","disable")
+              adb("shell","svc","wifi","enable")
+              adb("shell","svc","data","enable")
+              time.sleep(8)
+              tap(retry)
               expect(r'^Comics \([\d,]+\)')
               capture('browse')
               for _ in range(9):

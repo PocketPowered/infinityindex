@@ -35,36 +35,27 @@ class BrowseScreenStateSlice : BaseAllEntitiesPagingDataConsumerSlice() {
         )
     val screenState: StateFlow<BrowseScreenState> = _screenState
 
+    fun resetForRetry() {
+        firstResponseTracker.keys.forEach { firstResponseTracker[it] = Resource.Loading }
+        _screenState.update { it.copy(isBrowseScreenLoading = true, errorData = null) }
+    }
+
     override fun handleBackChannelEvent(event: BackChannelEvent) {
         super.handleBackChannelEvent(event)
-        when (event) {
-            is PagingBackChannelEvent.PagingResponseReceived -> {
-                firstResponseTracker[event.entityType] = event.response
-                if (firstResponseTracker.values.all { it !is Resource.Loading }) {
-                    _screenState.update { it.copy(isBrowseScreenLoading = false) }
-                    maybeDisplayErrorIfNoneLoaded()
-                }
+        if (event !is PagingBackChannelEvent.PagingResponseReceived) return
+
+        firstResponseTracker[event.entityType] = event.response
+        val responses = firstResponseTracker.values
+        if (responses.any { it is Resource.Success }) {
+            _screenState.update { it.copy(isBrowseScreenLoading = false, errorData = null) }
+        } else if (responses.all { it is Resource.Error }) {
+            val error = responses.filterIsInstance<Resource.Error>()
+                .groupingBy { it.error }.eachCount().maxByOrNull { it.value }?.key
+            val message = when (error) {
+                null, NetworkError.UNKNOWN -> NetworkError.COULD_NOT_CONTACT_DATA_SOURCE.displayMessage
+                else -> error.displayMessage ?: NetworkError.COULD_NOT_CONTACT_DATA_SOURCE.displayMessage
             }
+            _screenState.update { it.copy(isBrowseScreenLoading = false, errorData = message) }
         }
     }
-
-    /**
-     * Once we receive something for each entity type, if all are empty we may want to
-     * show an error state.
-     */
-    private fun maybeDisplayErrorIfNoneLoaded() {
-        if (firstResponseTracker.values.all { it is Resource.Error }) {
-            val errorCounts =
-                firstResponseTracker.values.map { (it as? Resource.Error)?.error }.groupingBy { it }
-                    .eachCount()
-            val mostCommonError = errorCounts.maxByOrNull { it.value }?.key
-            _screenState.update {
-                it.copy(
-                    errorData = mostCommonError?.displayMessage
-                        ?: NetworkError.COULD_NOT_CONTACT_DATA_SOURCE.displayMessage
-                )
-            }
-        }
-    }
-
 }

@@ -63,7 +63,7 @@ private fun PagedEntity(
             pagedItems = pagingItems,
             title = pagingTitle,
             showAllRoute = showAllRoute,
-            useCase = EntitiesListUseCase.BROWSE,
+            useCase = useCase,
             modifier = modifier
         )
     }

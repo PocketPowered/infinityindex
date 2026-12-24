@@ -55,7 +55,8 @@ fun BrowseScreen(modifier: Modifier = Modifier) {
         }) {
             if (screenState.errorData != null) {
                 GenericErrorScreen(
-                    errorMessage = screenState.errorData.toString(),
+                    errorMessage = screenState.errorData.orEmpty(),
+                    onRetry = viewModel::retry,
                     modifier = Modifier.fillMaxSize().align(Alignment.Center)
                 )
             } else {
