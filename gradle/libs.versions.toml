@@ -58,7 +58,6 @@ androidx-lifecycle-runtime-compose = { group = "org.jetbrains.androidx.lifecycle
 kotlinx-coroutines-swing = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
 kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlin-datetime" }
 landscapist-coil = { module = "com.github.skydoves:landscapist-coil3", version.ref = "landscapist" }
-landscapist-placeholder = { module = "com.github.skydoves:landscapist-placeholder", version.ref = "landscapist" }
 paging-compose-common = { module = "androidx.paging:paging-compose", version.ref = "paging3" }
 paging-common = { module = "androidx.paging:paging-common", version.ref = "paging3" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
@@ -117,11 +116,6 @@ ktor = [
     "ktor-client-serialization",
     "ktor-client-content-negotiation",
     "ktor-serialization-kotlinx-json"
-]
-
-landscapist = [
-    "landscapist-coil",
-    "landscapist-placeholder"
 ]
 
 paging3 = [

@@ -179,7 +179,7 @@ jobs:
           mkdir evidence
           xcrun simctl launch --console "$id" "$bundle" >/tmp/startup.txt 2>&1 &
           sleep 35
-          head -120 /tmp/startup.txt | cut -c1-350
+          grep -E 'Uncaught Kotlin exception| at [0-9]+ +Infinity Index' /tmp/startup.txt | head -50 | cut -c1-600 || true
           python3 - <<'PY'
           import json,glob,os
           for report in glob.glob(os.path.expanduser("~/Library/Logs/DiagnosticReports/*Infinity*.ips")):
