@@ -21,8 +21,13 @@ jdk_path="$CI_DERIVED_DATA_PATH/infinity-index-jdk"
 mkdir -p "$jdk_path"
 archive="$(mktemp)"
 trap 'rm -f "$archive"' EXIT
-curl --fail --silent --show-error --location --retry 3 \
-    "https://api.adoptium.net/v3/binary/latest/17/ga/mac/$jdk_arch/jdk/hotspot/normal/eclipse" \
-    --output "$archive"
+package="amazon-corretto-17-$jdk_arch-macos-jdk.tar.gz"
+download() {
+    curl --fail --silent --show-error --location --retry 3 \
+        "https://corretto.aws/downloads/$1/$package"
+}
+download latest > "$archive"
+checksum="$(download latest_sha256)"
+printf '%s  %s\n' "${checksum%%[[:space:]]*}" "$archive" | shasum -a 256 -c -
 tar xzf "$archive" --strip-components=1 -C "$jdk_path"
-test -x "$jdk_path/Contents/Home/bin/java"
+"$jdk_path/Contents/Home/bin/java" -version
