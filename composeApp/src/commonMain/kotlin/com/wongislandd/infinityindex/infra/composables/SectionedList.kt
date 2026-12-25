@@ -164,7 +164,7 @@ fun EntitySectionHeader(
                         showAllRoute
                     )
                 }) {
-                    Text(text = "See all", fontWeight = FontWeight.Thin)
+                    Text(text = "See all", fontWeight = FontWeight.SemiBold)
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowForward,

@@ -55,7 +55,7 @@ inline fun <reified T : BaseDetailsViewModel<out EntityModel>> GenericDetailsScr
     val screenState by viewModel.screenStateSlice.screenState.collectAsState()
     Scaffold(modifier = modifier, topBar = {
         GlobalTopAppBar(
-            title = title
+            title = viewModel.entityType.displayName
         )
     }) {
         Box(modifier = Modifier.fillMaxSize()) {

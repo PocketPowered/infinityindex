@@ -27,9 +27,10 @@ class LoadableImageTransformer : Transformer<LoadableImageTransformerInput, Load
 
     private fun extractImageUrl(networkImage: NetworkImage): String? {
         return (
-            networkImage.screenLargeUrl
+            networkImage.mediumUrl
+                ?: networkImage.superUrl
+                ?: networkImage.screenLargeUrl
                 ?: networkImage.screenUrl
-                ?: networkImage.mediumUrl
                 ?: networkImage.smallUrl
                 ?: networkImage.thumbUrl
                 ?: networkImage.originalUrl

@@ -25,10 +25,8 @@ class ComicTransformer(
 
     override fun itemTransformer(input: NetworkComic): Comic? {
         val id = input.id ?: return null
-        val issueLabel = input.issueNumber?.let { "#$it" }
-        val title = input.name?.takeIf(String::isNotBlank)
-            ?: listOfNotNull(input.volume?.name, issueLabel).joinToString(" ").takeIf(String::isNotBlank)
-            ?: "Issue $id"
+        val title = com.wongislandd.infinityindex.browse.issueTitle(input.volume?.name, input.issueNumber, input.name)
+            ?: "Untitled issue"
         val creatorRoles = input.personCredits.orEmpty()
             .filter { !it.name.isNullOrBlank() }
             .groupBy({ it.role?.takeIf(String::isNotBlank) ?: "Creator" }, { it.name.orEmpty() })

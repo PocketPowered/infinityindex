@@ -127,5 +127,5 @@ object NavigationHelper {
  * Navigation gets weird if there is a "/" inside of the title, messing with the route.
  */
 private fun cleanupTitle(title: String?): String? {
-    return title?.replace("/", " ")
+    return title?.replace(Regex("[/?#%]"), " ")?.trim()?.ifBlank { null } ?: "Details"
 }

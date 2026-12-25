@@ -29,7 +29,7 @@ fun PagingWrapper(
     emptyContent: @Composable () -> Unit
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(180.dp),
+        columns = GridCells.Adaptive(100.dp),
         contentPadding = PaddingValues(8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -38,7 +38,11 @@ fun PagingWrapper(
     ) {
         // Hide results if we are refreshing the whole source
         if (pagedEntities.loadState.refresh !is LoadState.Loading && pagedEntities.loadState.refresh !is LoadState.Error) {
-            items(pagedEntities.itemCount) { index ->
+            items(pagedEntities.itemCount, span = { index ->
+                val item = pagedEntities.peek(index)
+                GridItemSpan(if (item is com.wongislandd.infinityindex.models.local.Character ||
+                    item is com.wongislandd.infinityindex.models.local.Creator) maxLineSpan else 1)
+            }) { index ->
                 pagedEntities[index]?.let { entity ->
                     itemContent(entity)
                 }

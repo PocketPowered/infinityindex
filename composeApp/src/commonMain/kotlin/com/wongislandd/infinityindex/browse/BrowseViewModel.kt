@@ -1,50 +1,59 @@
 package com.wongislandd.infinityindex.browse
 
-import androidx.paging.PagingConfig
-import com.wongislandd.infinityindex.infra.util.SliceableViewModel
-import com.wongislandd.infinityindex.infra.util.events.BackChannelEvent
-import com.wongislandd.infinityindex.infra.util.events.EventBus
-import com.wongislandd.infinityindex.infra.util.events.UiEvent
-import com.wongislandd.infinityindex.viewmodels.slices.AllCharactersPagingSlice
-import com.wongislandd.infinityindex.viewmodels.slices.AllComicsPagingSlice
-import com.wongislandd.infinityindex.viewmodels.slices.AllCreatorsPagingSlice
-import com.wongislandd.infinityindex.viewmodels.slices.AllEventsPagingSlice
-import com.wongislandd.infinityindex.viewmodels.slices.AllSeriesPagingSlice
+import androidx.compose.runtime.*
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.wongislandd.infinityindex.infra.util.EntityType
+import com.wongislandd.infinityindex.infra.util.Resource
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.datetime.*
 
-class BrowseViewModel(
-    val screenStateSlice: BrowseScreenStateSlice,
-    allComicsPagingSlice: AllComicsPagingSlice,
-    allCreatorsPagingSlice: AllCreatorsPagingSlice,
-    allCharactersPagingSlice: AllCharactersPagingSlice,
-    allSeriesPagingSlice: AllSeriesPagingSlice,
-    allEventsPagingSlice: AllEventsPagingSlice,
-    uiEventBus: EventBus<UiEvent>,
-    backChannelEventBus: EventBus<BackChannelEvent>
-) : SliceableViewModel(
-    uiEventBus,
-    backChannelEventBus
-) {
+internal class BrowseViewModel(private val catalog: Discovery) : ViewModel() {
+    var feed by mutableStateOf<Resource<Releases>>(Resource.NotLoading)
+        private set
 
-    private val sections = listOf(
-        allComicsPagingSlice,
-        allCreatorsPagingSlice,
-        allCharactersPagingSlice,
-        allSeriesPagingSlice,
-        allEventsPagingSlice
-    )
-
-    init {
-        registerSlice(screenStateSlice)
-        val config = PagingConfig(pageSize = 3, enablePlaceholders = false)
-        sections.forEach {
-            it.setPagingConfig(config, 3)
-            registerSlice(it)
+    fun refresh() {
+        if (feed is Resource.Loading) return
+        feed = Resource.Loading
+        viewModelScope.launch {
+            feed = catalog.latest(Clock.System.todayIn(TimeZone.currentSystemDefault()))
         }
     }
+}
 
-    fun retry() {
-        if (screenStateSlice.screenState.value.errorData == null) return
-        screenStateSlice.resetForRetry()
-        sections.forEach { it.refresh() }
+internal class SearchViewModel(private val catalog: Discovery) : ViewModel() {
+    var text by mutableStateOf("")
+    var scope by mutableStateOf<EntityType?>(null)
+    var submitted by mutableStateOf("")
+        private set
+    var entries by mutableStateOf(emptyList<Entry>())
+        private set
+    var state by mutableStateOf<Resource<Results>>(Resource.NotLoading)
+        private set
+    private var request: Job? = null
+    private var page = 1
+
+    fun search(type: EntityType? = scope) {
+        scope = type
+        submitted = text.trim()
+        request?.cancel()
+        entries = emptyList()
+        state = Resource.NotLoading
+        page = 1
+        if (submitted.isNotEmpty()) load()
+    }
+
+    fun load() {
+        if (state is Resource.Loading) return
+        state = Resource.Loading
+        request = viewModelScope.launch {
+            val result = catalog.search(submitted, scope, page)
+            if (result is Resource.Success) {
+                entries = (entries + result.data.entries).distinctBy { it.key }
+                page++
+            }
+            state = result
+        }
     }
 }
