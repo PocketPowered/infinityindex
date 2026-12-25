@@ -1,6 +1,8 @@
 package com.wongislandd.infinityindex
 
 import android.os.Bundle
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,6 +18,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            // This activity handles uiMode changes without being recreated.
+            LaunchedEffect(isSystemInDarkTheme()) { enableEdgeToEdge() }
             MarvelTheme {
                 InfinityIndexApp(
                     modifier = Modifier
