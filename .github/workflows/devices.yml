@@ -1,0 +1,109 @@
+name: Discovery device check
+on:
+  push:
+    branches: [qa/discovery-devices]
+permissions:
+  contents: read
+concurrency:
+  group: discovery-qa
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - run: ./gradlew :composeApp:assembleDebug
+      - name: Explore the catalog on Android
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager --install 'system-images;android-34;default;x86_64'
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -p "$ANDROID_AVD_HOME/IndexQA.avd" -n IndexQA -k 'system-images;android-34;default;x86_64' -d pixel_6
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$ANDROID_AVD_HOME/IndexQA.avd" > "$ANDROID_AVD_HOME/IndexQA.ini"
+          sudo setfacl -m u:"$USER":rw /dev/kvm
+          emulator -avd IndexQA -no-window -no-audio -no-boot-anim -no-snapshot -gpu off -feature -Vulkan -memory 3072 -cores 2 > /tmp/avd.log 2>&1 &
+          for i in {1..90}; do
+            if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 3
+          done
+          adb shell input keyevent 82
+          adb shell wm size 720x1520
+          adb shell wm density 300
+          sleep 7
+          adb install composeApp/build/outputs/apk/debug/*.apk
+          mkdir evidence
+          python3 -u - <<'PY'
+          import subprocess as sp, time, re, xml.etree.ElementTree as ET
+          from pathlib import Path
+          pkg = 'com.wongislandd.infinityindex.debug'
+          def adb(*args):
+              return sp.check_output(["adb", *map(str,args)], timeout=25)
+          def screen(label):
+              time.sleep(2)
+              Path('evidence/'+label+'.png').write_bytes(adb('exec-out','screencap','-p'))
+          def find(text,tap=True):
+              for _ in range(9):
+                  time.sleep(2)
+                  if b'dumped' not in adb("shell","uiautomator","dump","/sdcard/window.xml"): continue
+                  nodes=ET.fromstring(adb('exec-out','cat','/sdcard/window.xml'))
+                  values=[]
+                  for x in nodes.iter('node'):
+                      for v in [x.get('text'), x.get('content-desc')]:
+                          if not v: continue
+                          values.append(v)
+                          if v.startswith(text):
+                              print('Found',v[:60])
+                              a,b,c,d=map(int,re.findall(r"\d+",x.get('bounds')))
+                              if tap: adb('shell','input','tap',(a+c)//2,(b+d)//2)
+                              return
+                  print('Looking for',text, str(values)[:280])
+              raise ValueError(text)
+          def start():
+              adb('shell','am','start','-W','-n',pkg+'/com.wongislandd.infinityindex.MainActivity')
+          try:
+              start()
+              find('New this week',False)
+              time.sleep(4)
+              screen('home')
+              find('Search comics')
+              time.sleep(3)
+              adb('shell','input','text','Spider-Man')
+              adb('shell','input','keyevent','66')
+              find('Characters · Peter',False)
+              screen('search')
+              find('Characters · Peter')
+              find('First appearance',False)
+              screen('spider')
+              find('Save')
+              find('Saved',False)
+              find('#15')
+              find('Mark as read')
+              find('Read',False)
+              screen('issue')
+              adb('shell','am','force-stop',pkg)
+              start()
+              find('Library')
+              find('Spider-Man',False)
+              screen('saved')
+              find('Read')
+              find('Amazing Fantasy',False)
+              screen('read')
+          finally:
+              screen('last')
+              print(adb('logcat','-b','crash','-d').decode(errors='replace')[-2000:])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-discovery
+          path: evidence/
+          retention-days: 5
