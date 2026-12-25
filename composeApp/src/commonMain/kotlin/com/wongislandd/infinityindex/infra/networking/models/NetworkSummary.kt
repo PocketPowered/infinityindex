@@ -7,7 +7,8 @@ import kotlinx.serialization.Serializable
 data class EntityReference(
     val entityType: EntityType,
     val entityId: Int,
-    val name: String
+    val name: String,
+    val imageUrl: String? = null
 )
 
 @Serializable
@@ -18,6 +19,7 @@ data class NetworkSummary(
     @SerialName("api_detail_url") val apiDetailUrl: String? = null,
     @SerialName("site_detail_url") val siteDetailUrl: String? = null,
     val resourceURI: String? = null,
+    val image: NetworkImage? = null,
 )
 
 @Serializable
@@ -27,6 +29,7 @@ data class RoledNetworkSummary(
     val role: String? = null,
     @SerialName("api_detail_url") val apiDetailUrl: String? = null,
     val resourceURI: String? = null,
+    val image: NetworkImage? = null,
 )
 
 @Serializable

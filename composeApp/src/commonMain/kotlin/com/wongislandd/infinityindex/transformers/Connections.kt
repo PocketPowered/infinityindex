@@ -1,9 +1,15 @@
 package com.wongislandd.infinityindex.transformers
 
 import com.wongislandd.infinityindex.infra.networking.models.EntityReference
+import com.wongislandd.infinityindex.infra.networking.models.NetworkImage
 import com.wongislandd.infinityindex.infra.networking.models.NetworkSummary
 import com.wongislandd.infinityindex.infra.networking.models.RoledNetworkSummary
 import com.wongislandd.infinityindex.infra.util.EntityType
+
+internal fun NetworkImage.previewUrl(): String? =
+    sequenceOf(thumbUrl, smallUrl, iconUrl, tinyUrl, mediumUrl, screenUrl, superUrl, screenLargeUrl, originalUrl)
+        .filterNotNull().map { it.trim().replaceFirst("http://", "https://") }
+        .firstOrNull { it.startsWith("https://") }
 
 internal fun List<NetworkSummary>?.connections(type: EntityType, limit: Int = Int.MAX_VALUE) =
     orEmpty().asSequence().mapNotNull { item ->
@@ -17,13 +23,13 @@ internal fun List<NetworkSummary>?.connections(type: EntityType, limit: Int = In
                 ?.replaceFirstChar { it.uppercaseChar() }
             listOfNotNull(number, name ?: slug).joinToString(" · ").ifBlank { "View issue" }
         } else name ?: return@mapNotNull null
-        EntityReference(type, id, label)
+        EntityReference(type, id, label, item.image?.previewUrl())
     }.distinctBy { it.entityId }.take(limit).toList()
 
 internal fun List<RoledNetworkSummary>?.credits() = orEmpty().mapNotNull {
     val id = it.id ?: return@mapNotNull null
     val name = it.name ?: return@mapNotNull null
-    EntityReference(EntityType.CREATORS, id, listOfNotNull(name, it.role).joinToString(" · "))
+    EntityReference(EntityType.CREATORS, id, listOfNotNull(name, it.role).joinToString(" · "), it.image?.previewUrl())
 }.distinctBy { it.entityId }
 
 // Offer a continuation only for unambiguous numeric runs. Specials and legacy renumberings
