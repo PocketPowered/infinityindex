@@ -22,34 +22,8 @@ jobs:
         run: |
           set -euo pipefail
           sed -i 's/versionCode = 13$/versionCode = 14/;s/versionName = "2.3"$/versionName = "2.4"/' composeApp/build.gradle.kts
-          grep 'versionCode = 14
-      - name: Verify release bundle and record checksum
-        run: |
-          set -euo pipefail
-          cd composeApp/build/outputs/bundle/release
-          unzip -tq composeApp-release.aab
-          sha256sum composeApp-release.aab | tee SHA256SUMS
-      - uses: actions/upload-artifact@v4
-        with:
-          name: infinity-index-2.4-prod-14-unsigned
-          path: composeApp/build/outputs/bundle/release/
-          if-no-files-found: error
-          retention-days: 14
- composeApp/build.gradle.kts
-          grep 'versionName = "2.4"
-      - name: Verify release bundle and record checksum
-        run: |
-          set -euo pipefail
-          cd composeApp/build/outputs/bundle/release
-          unzip -tq composeApp-release.aab
-          sha256sum composeApp-release.aab | tee SHA256SUMS
-      - uses: actions/upload-artifact@v4
-        with:
-          name: infinity-index-2.3-prod-13-unsigned
-          path: composeApp/build/outputs/bundle/release/
-          if-no-files-found: error
-          retention-days: 14
- composeApp/build.gradle.kts
+          grep 'versionCode = 14$' composeApp/build.gradle.kts
+          grep 'versionName = "2.4"$' composeApp/build.gradle.kts
           ./gradlew --no-daemon :composeApp:bundleRelease
       - name: Verify release bundle and record checksum
         run: |
@@ -59,7 +33,7 @@ jobs:
           sha256sum composeApp-release.aab | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: infinity-index-2.3-prod-13-unsigned
+          name: infinity-index-2.4-prod-14-unsigned
           path: composeApp/build/outputs/bundle/release/
           if-no-files-found: error
           retention-days: 14
