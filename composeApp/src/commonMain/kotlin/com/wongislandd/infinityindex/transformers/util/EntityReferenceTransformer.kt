@@ -5,6 +5,7 @@ import com.wongislandd.infinityindex.infra.networking.models.NetworkSummary
 import com.wongislandd.infinityindex.infra.util.EntityType
 import com.wongislandd.infinityindex.infra.util.Transformer
 import com.wongislandd.infinityindex.infra.util.safeLet
+import com.wongislandd.infinityindex.transformers.previewUrl
 
 class EntityReferenceTransformer : Transformer<NetworkSummary, EntityReference?> {
     override fun transform(input: NetworkSummary): EntityReference? {
@@ -13,7 +14,7 @@ class EntityReferenceTransformer : Transformer<NetworkSummary, EntityReference?>
             val entityId = resourceURI.substringAfterLast("/").substringAfterLast("/").toInt()
             val identifiedEntityType = EntityType.entries.find { it.key == entityTypeStr }
             identifiedEntityType?.let {
-                EntityReference(it, entityId, name)
+                EntityReference(it, entityId, name, input.image?.previewUrl())
             }
         }
     }

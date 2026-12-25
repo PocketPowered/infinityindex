@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,10 +32,16 @@ fun Cover(entry: Entry, modifier: Modifier = Modifier) {
     val nav = LocalNavHostController.current
     Column(modifier.clickable { nav.navigate(entry.route) }) {
         Artwork(entry, Modifier.fillMaxWidth().aspectRatio(.66f))
-        Text(entry.title, Modifier.padding(top = 8.dp), fontSize = 14.sp, lineHeight = 18.sp,
-            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (entry.subtitle.isNotBlank()) Caption(entry.subtitle)
+        CoverLabels(entry.title, entry.subtitle)
     }
+}
+
+// A LazyRow measures only visible cards. Reserve the same scalable lines even for missing metadata.
+@Composable
+private fun CoverLabels(title: String, subtitle: String) {
+    Text(title, Modifier.padding(top = 8.dp), fontSize = 14.sp, lineHeight = 18.sp,
+        fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Caption(subtitle, minLines = 2)
 }
 
 @Composable
@@ -45,9 +52,9 @@ fun Artwork(entry: Entry, modifier: Modifier) {
 }
 
 @Composable
-fun Caption(value: String) {
+fun Caption(value: String, minLines: Int = 1) {
     Text(value, color = MaterialTheme.colors.onSurface.copy(alpha = .68f), fontSize = 13.sp, lineHeight = 17.sp,
-        maxLines = 2, overflow = TextOverflow.Ellipsis)
+        minLines = minLines, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
@@ -67,7 +74,10 @@ fun EntryRow(entry: Entry, modifier: Modifier = Modifier, trailing: @Composable 
 
 @Composable
 fun GhostEntityCard(modifier: Modifier = Modifier) {
-    ShimmerEffect(modifier.width(116.dp).aspectRatio(.66f).clip(RoundedCornerShape(7.dp))) {}
+    Column(modifier.width(116.dp).clearAndSetSemantics {}) {
+        ShimmerEffect(Modifier.fillMaxWidth().aspectRatio(.66f).clip(RoundedCornerShape(7.dp))) {}
+        CoverLabels("", "")
+    }
 }
 
 @Composable

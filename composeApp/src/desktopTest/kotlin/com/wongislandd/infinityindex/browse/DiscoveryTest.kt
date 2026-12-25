@@ -2,9 +2,11 @@ package com.wongislandd.infinityindex.browse
 
 import com.wongislandd.infinityindex.infra.networking.createHttpClient
 import com.wongislandd.infinityindex.infra.networking.models.NetworkSummary
+import com.wongislandd.infinityindex.infra.networking.models.RoledNetworkSummary
 import com.wongislandd.infinityindex.infra.util.EntityType
 import com.wongislandd.infinityindex.infra.util.Resource
 import com.wongislandd.infinityindex.transformers.connections
+import com.wongislandd.infinityindex.transformers.credits
 import com.wongislandd.infinityindex.transformers.seriesIssues
 import com.wongislandd.infinityindex.transformers.util.toComicVinePlainText
 import io.ktor.client.engine.mock.MockEngine
@@ -52,6 +54,25 @@ class DiscoveryTest {
         assertEquals(listOf(person), state.save(book).saved)
         assertTrue(state.markRead(book).read.isEmpty())
         assertEquals(state, Json.decodeFromString<Shelves>(Json.encodeToString(state)))
+    }
+
+    @Test fun creditPreviewsPreferThumbnailsAndMatchLibraryArtByTypeAndId() {
+        val credit = Json.decodeFromString<RoledNetworkSummary>(
+            """{"id":7,"name":"A. Artist","role":"inks","image":{"thumb_url":"http://example.org/thumb","original_url":"https://example.org/full"}}""")
+        val creator = listOf(credit).credits().single()
+        assertEquals("A. Artist · inks", creator.name)
+        val hero = Json.decodeFromString<NetworkSummary>(
+            """{"id":7,"name":"Hero","image":{"thumb_url":" ","small_url":"https://example.org/small"}}""")
+        val character = listOf(hero).connections(EntityType.CHARACTERS).single()
+        assertEquals("https://example.org/small", character.imageUrl)
+        val saved = Entry(EntityType.CREATORS, 7, "A. Artist", "https://example.org/saved")
+        val shelves = Shelves().save(saved)
+        assertEquals("https://example.org/thumb", shelves.previewFor(creator))
+        assertEquals(saved.url, shelves.previewFor(creator.copy(imageUrl = null)))
+        assertNull(shelves.previewFor(character.copy(imageUrl = null)))
+        assertEquals(saved.url, Shelves().visit(saved).previewFor(creator.copy(imageUrl = null)))
+        assertNull(shelves.previewFor(creator.copy(entityId = 8, imageUrl = null)))
+        assertEquals(shelves, Json.decodeFromString<Shelves>(Json.encodeToString(shelves)))
     }
 
     @Test fun issueLinksNeverUseDatabaseIdsAsIssueNumbers() {

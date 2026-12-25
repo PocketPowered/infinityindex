@@ -1,6 +1,7 @@
 package com.wongislandd.infinityindex.browse
 
 import com.wongislandd.infinityindex.infra.viewmodels.DataStoreRepository
+import com.wongislandd.infinityindex.infra.networking.models.EntityReference
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.Serializable
@@ -13,6 +14,18 @@ data class Shelves(
     val read: List<Entry> = emptyList(),
     val recent: List<Entry> = emptyList()
 ) {
+    // Credits often contain only an ID and name. Reuse known art without fetching each profile.
+    private val artwork by lazy {
+        buildMap {
+            for (list in listOf(read, saved, recent)) for (entry in list) {
+                if (!entry.url.isNullOrBlank()) put(entry.type to entry.id, entry.url)
+            }
+        }
+    }
+
+    internal fun previewFor(link: EntityReference): String? =
+        link.imageUrl ?: artwork[link.entityType to link.entityId]
+
     fun visit(entry: Entry) = copy(recent = (listOf(entry) + recent.without(entry)).take(30))
     fun save(entry: Entry) = copy(saved = saved.toggle(entry))
     fun markRead(entry: Entry) = copy(read = read.toggle(entry))

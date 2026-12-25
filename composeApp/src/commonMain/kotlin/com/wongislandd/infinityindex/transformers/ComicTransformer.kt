@@ -3,7 +3,6 @@ package com.wongislandd.infinityindex.transformers
 import com.wongislandd.infinityindex.infra.models.DefaultImageType
 import com.wongislandd.infinityindex.infra.models.NavigationContext
 import com.wongislandd.infinityindex.infra.navigation.NavigationHelper
-import com.wongislandd.infinityindex.infra.networking.models.EntityReference
 import com.wongislandd.infinityindex.infra.networking.models.NetworkSummary
 import com.wongislandd.infinityindex.infra.transformers.DataWrapperTransformer
 import com.wongislandd.infinityindex.infra.transformers.LoadableImageTransformer
@@ -62,7 +61,7 @@ class ComicTransformer(
             format = null,
             comicCreatorsByRole = creatorRoles.filterKeys { !it.contains("cover", ignoreCase = true) },
             coverCreatorsByRole = creatorRoles.filterKeys { it.contains("cover", ignoreCase = true) },
-            seriesEntityReference = input.volume.toEntityReference(EntityType.SERIES),
+            seriesEntityReference = listOfNotNull(input.volume).connections(EntityType.SERIES).firstOrNull(),
             highlights = buildHighlights(input),
             relatedEventsCount = 0,
             relatedStoriesCount = 0,
@@ -95,8 +94,3 @@ class ComicTransformer(
 
 internal fun List<NetworkSummary>?.names(): List<String> =
     orEmpty().mapNotNull { it.name?.takeIf(String::isNotBlank) }.distinct()
-
-private fun NetworkSummary?.toEntityReference(type: EntityType): EntityReference? {
-    val value = this ?: return null
-    return EntityReference(type, value.id ?: return null, value.name ?: return null)
-}
