@@ -32,3 +32,9 @@ first = read(search + "1")
 second = read(search + "2")
 assert first[0]["id"] != second[0]["id"], "Search repeated the first page"
 print("Verified issue details and distinct search pages")
+
+mixed = read("search?query=Spider-Man&limit=20&field_list=id,name,resource_type,volume,issue_number,real_name,publisher,count_of_issue_appearances,start_year,count_of_issues,aliases,image&page=1")
+assert any(item.get("resource_type") == "character" for item in mixed)
+releases = read("issues?sort=store_date:desc&field_list=id,name,volume,issue_number,store_date,image&limit=32")
+assert any(item.get("store_date") and item.get("volume") for item in releases)
+print("Verified discovery fields and mixed catalog search")

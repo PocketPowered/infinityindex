@@ -24,6 +24,7 @@ class StoryTransformer(
         val id = input.id ?: return null
         val name = input.name?.takeIf(String::isNotBlank) ?: return null
         return Story(
+            members = input.characters.connections(EntityType.CHARACTERS),
             id = id, displayName = name,
             image = loadableImageTransformer.transform(LoadableImageTransformerInput(input.image, DefaultImageType.PERSON)),
             navContext = NavigationContext(NavigationHelper.getDetailsRoute(EntityType.STORIES, id, name)),

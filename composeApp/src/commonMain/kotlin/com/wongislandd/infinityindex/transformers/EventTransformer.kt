@@ -22,6 +22,8 @@ class EventTransformer(
         val id = input.id ?: return null
         val name = input.name?.takeIf(String::isNotBlank) ?: return null
         return Event(
+            issues = input.issues.connections(EntityType.COMICS),
+            debut = listOfNotNull(input.firstAppearedInIssue).connections(EntityType.COMICS),
             id = id,
             displayName = name,
             image = loadableImageTransformer.transform(LoadableImageTransformerInput(input.image, DefaultImageType.PLACE)),
@@ -31,10 +33,6 @@ class EventTransformer(
             end = null,
             publisherName = input.publisher?.name,
             issueCount = input.countOfIssueAppearances ?: input.issues?.size,
-            firstAppearance = input.firstAppearedInIssue?.name,
-            readingPath = input.issues.orEmpty().mapNotNull { issue ->
-                issue.name?.takeIf(String::isNotBlank) ?: issue.id?.let { "Issue $it" }
-            },
             relatedLinks = input.siteDetailUrl?.let { listOf(RelatedLink(LinkType.DETAILS, it)) }.orEmpty(),
             relatedComicsCount = 0,
             relatedStoriesCount = 0,

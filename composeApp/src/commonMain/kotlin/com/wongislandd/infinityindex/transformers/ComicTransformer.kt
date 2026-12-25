@@ -32,12 +32,17 @@ class ComicTransformer(
             .groupBy({ it.role?.takeIf(String::isNotBlank) ?: "Creator" }, { it.name.orEmpty() })
 
         return Comic(
+            characters = input.characterCredits.connections(EntityType.CHARACTERS),
+            teams = input.teamCredits.connections(EntityType.STORIES),
+            arcs = input.storyArcCredits.connections(EntityType.EVENTS),
+            credits = input.personCredits.credits(),
             id = id,
             displayName = title,
             image = loadableImageTransformer.transform(
                 LoadableImageTransformerInput(input.image, DefaultImageType.BOOK)
             ),
             navContext = NavigationContext(NavigationHelper.getDetailsRoute(EntityType.COMICS, id, title)),
+            storyTitle = input.name?.takeIf { it.isNotBlank() && it != title },
             pageCount = null,
             issueNumber = input.issueNumber,
             lastModified = input.dateLastUpdated?.let(dateTransformer::transform) ?: "Unknown",
@@ -59,9 +64,6 @@ class ComicTransformer(
             coverCreatorsByRole = creatorRoles.filterKeys { it.contains("cover", ignoreCase = true) },
             seriesEntityReference = input.volume.toEntityReference(EntityType.SERIES),
             highlights = buildHighlights(input),
-            characterNames = input.characterCredits.names(),
-            teamNames = input.teamCredits.names(),
-            storyArcNames = input.storyArcCredits.names(),
             relatedEventsCount = 0,
             relatedStoriesCount = 0,
             relatedCharactersCount = 0,

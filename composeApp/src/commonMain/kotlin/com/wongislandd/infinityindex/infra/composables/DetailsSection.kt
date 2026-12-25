@@ -8,7 +8,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.TextButton
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -19,18 +23,14 @@ fun SimpleDetailsSection(
     text: String?,
     modifier: Modifier = Modifier
 ) {
-    text?.also {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-        ) {
-            DetailsSection(header) {
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.body1,
-                    color = MaterialTheme.colors.onSurface
-                )
-            }
+    if (text.isNullOrBlank()) return
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var clipped by remember { mutableStateOf(false) }
+    DetailsSection(header, modifier) {
+        Text(text, maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!expanded) clipped = it.hasVisualOverflow })
+        if (clipped || expanded) TextButton({ expanded = !expanded }) {
+            Text(if (expanded) "Show less" else "Read more")
         }
     }
 }
@@ -43,11 +43,11 @@ fun DetailsSection(
     content: @Composable () -> Unit = {}
 ) {
     val titleModifier = additionalTitlePadding?.let { Modifier.padding(horizontal = it) } ?: Modifier
-    Column(modifier = modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = text,
-            style = MaterialTheme.typography.h5,
-            color = MaterialTheme.colors.primary,
+            style = MaterialTheme.typography.h6, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colors.onSurface,
             modifier = titleModifier
         )
         Spacer(modifier = Modifier.height(8.dp))

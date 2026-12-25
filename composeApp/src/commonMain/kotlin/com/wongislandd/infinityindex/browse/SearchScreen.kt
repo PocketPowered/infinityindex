@@ -44,7 +44,7 @@ fun SearchScreen(initialScope: EntityType?) {
     val vm = koinViewModel<SearchViewModel>()
     val focus = LocalFocusManager.current
     val field = remember { FocusRequester() }
-    var initialized by rememberSaveable { mutableStateOf(false) }
+    var initialized by remember { mutableStateOf(vm.submitted.isNotEmpty() || vm.text.isNotEmpty()) }
     val list = rememberLazyListState()
     fun submit(type: EntityType? = vm.scope) {
         focus.clearFocus()
@@ -138,7 +138,8 @@ fun LibraryScreen(recent: Boolean = false) {
                 }
                 items(entries, key = { it.key }) { entry ->
                     EntryRow(entry) {
-                        if (tab != 2) IconButton({ library.update { if (tab == 0) it.save(entry) else it.markRead(entry) } }) {
+                        val saved = tab == 0
+                        if (tab != 2) IconButton({ library.update { if (saved) it.save(entry) else it.markRead(entry) } }) {
                             Icon(if (tab == 0) Icons.Default.Favorite else Icons.Default.Check,
                                 if (tab == 0) "Remove ${entry.title} from saved" else "Mark ${entry.title} unread",
                                 tint = MaterialTheme.colors.primary)

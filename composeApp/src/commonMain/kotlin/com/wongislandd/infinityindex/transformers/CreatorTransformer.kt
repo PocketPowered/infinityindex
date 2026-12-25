@@ -22,6 +22,9 @@ class CreatorTransformer(
         val id = input.id ?: return null
         val name = input.name?.takeIf(String::isNotBlank) ?: return null
         return Creator(
+            characters = input.createdCharacters.connections(EntityType.CHARACTERS),
+            volumes = input.volumeCredits.connections(EntityType.SERIES, 30),
+            appearances = input.issueCredits.connections(EntityType.COMICS, 30),
             id = id,
             displayName = name,
             image = loadableImageTransformer.transform(LoadableImageTransformerInput(input.image, DefaultImageType.PERSON)),
@@ -37,8 +40,7 @@ class CreatorTransformer(
             description = input.description.toComicVinePlainText() ?: input.deck.toComicVinePlainText(),
             country = input.country?.takeIf(String::isNotBlank),
             hometown = input.hometown?.takeIf(String::isNotBlank),
-            issueAppearances = input.countOfIssueAppearances,
-            createdCharacters = input.createdCharacters.names()
+            issueAppearances = input.countOfIssueAppearances
         )
     }
 }

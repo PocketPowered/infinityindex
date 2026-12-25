@@ -156,14 +156,14 @@ fun EntitySectionHeader(
                 style = MaterialTheme.typography.h6,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Start,
-                modifier = modifier.padding(vertical = 8.dp)
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp)
             )
             showAllRoute?.also {
                 Row(modifier = Modifier.clickable {
                     navController.navigate(
                         showAllRoute
                     )
-                }) {
+                }.padding(vertical = 14.dp)) {
                     Text(text = "See all", fontWeight = FontWeight.SemiBold)
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(

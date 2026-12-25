@@ -10,6 +10,8 @@ import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -44,7 +46,8 @@ inline fun <reified T : BaseDetailsViewModel<out EntityModel>> GenericDetailsScr
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<T>()
-    LaunchedEffect(Unit) {
+    val attempt = remember { mutableIntStateOf(0) }
+    LaunchedEffect(attempt.intValue) {
         viewModel.uiEventBus.sendEvent(
             DetailsUiEvent.PageInitialized(
                 primaryId,
@@ -75,6 +78,7 @@ inline fun <reified T : BaseDetailsViewModel<out EntityModel>> GenericDetailsScr
                 is Resource.Error -> {
                     GenericErrorScreen(
                         errorMessage = primaryRes.error?.displayMessage ?: "Error loading details",
+                        onRetry = { attempt.intValue++ },
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }

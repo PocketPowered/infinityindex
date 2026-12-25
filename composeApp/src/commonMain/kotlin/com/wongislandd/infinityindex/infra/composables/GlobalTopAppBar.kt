@@ -55,7 +55,7 @@ fun GlobalTopAppBar(
         title = {
             if (isTitleShown) {
                 Text(
-                    title ?: "Infinity Index", color = MaterialTheme.colors.onPrimary,
+                    title ?: "Infinity Index", color = MaterialTheme.colors.onSurface,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
@@ -63,6 +63,7 @@ fun GlobalTopAppBar(
         navigationIcon = backButton,
         modifier = modifier,
         actions = actions,
-        backgroundColor = MaterialTheme.colors.primary
+        backgroundColor = MaterialTheme.colors.surface,
+        elevation = 0.dp
     )
 }

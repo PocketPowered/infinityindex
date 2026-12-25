@@ -102,9 +102,9 @@ fun SortSelection(
             Icon(
                 imageVector = Sort,
                 tint = if (sortOptions.isDefaultSelectionSorted() || sortOptions.isNoSortOptionSelected()) {
-                    MaterialTheme.colors.onPrimary
+                    MaterialTheme.colors.onSurface
                 } else {
-                    MaterialTheme.colors.secondary
+                    MaterialTheme.colors.primary
                 },
                 contentDescription = "Sort",
                 modifier = Modifier.size(24.dp)

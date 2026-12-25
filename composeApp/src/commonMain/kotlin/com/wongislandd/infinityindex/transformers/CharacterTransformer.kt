@@ -22,6 +22,12 @@ class CharacterTransformer(
         val id = input.id ?: return null
         val name = input.name?.takeIf(String::isNotBlank) ?: return null
         return Character(
+            debut = listOfNotNull(input.firstAppearedInIssue).connections(EntityType.COMICS),
+            appearances = input.issueCredits.connections(EntityType.COMICS, 30),
+            originators = input.creators.connections(EntityType.CREATORS),
+            teams = input.teams.connections(EntityType.STORIES),
+            friends = input.characterFriends.connections(EntityType.CHARACTERS),
+            enemies = input.characterEnemies.connections(EntityType.CHARACTERS),
             id = id,
             displayName = name,
             image = loadableImageTransformer.transform(LoadableImageTransformerInput(input.image, DefaultImageType.PERSON)),
@@ -31,12 +37,9 @@ class CharacterTransformer(
             relatedLinks = input.siteDetailUrl?.let { listOf(RelatedLink(LinkType.DETAILS, it)) }.orEmpty(),
             realName = input.realName?.takeIf(String::isNotBlank),
             publisherName = input.publisher?.name,
-            firstAppearance = input.firstAppearedInIssue?.name,
+            summary = input.deck.toComicVinePlainText(),
             issueAppearances = input.countOfIssueAppearances,
             powers = input.powers.names(),
-            teams = input.teams.names(),
-            friends = input.characterFriends.names(),
-            enemies = input.characterEnemies.names(),
             relatedComicsCount = 0,
             relatedStoriesCount = 0,
             relatedCharactersCount = 0,

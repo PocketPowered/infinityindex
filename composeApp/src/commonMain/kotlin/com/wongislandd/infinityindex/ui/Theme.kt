@@ -40,8 +40,8 @@ val MarvelColors
         )
     } else {
         lightColors(
-            primary = Color(0xFFFF8297),
-            onPrimary = Color(0xFF240710),
+            primary = primaryColor,
+            onPrimary = Color.White,
             secondary = secondaryColor, // Marvel Gold for secondary color
             background = surfaceColor, // Light background
             surface = surfaceColor, // Off-white surface

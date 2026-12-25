@@ -82,7 +82,7 @@ internal fun releases(hits: List<Hit>, today: LocalDate): Releases {
         if (date > today) return@mapNotNull null
         val entry = hit.entry(EntityType.COMICS) ?: return@mapNotNull null
         Triple(hit, date, entry)
-    }.sortedByDescending { it.second }.distinctBy { (hit, _, entry) ->
+    }.sortedByDescending { it.second }.distinctBy { it.third.key }.distinctBy { (hit, _, entry) ->
         if (hit.volume?.id != null && !hit.number.isNullOrBlank()) "${hit.volume.id}/${hit.number}" else entry.key
     }
     val (first, rest) = available.partition { it.first.number?.trim()?.trimStart('#')?.toIntOrNull() == 1 }

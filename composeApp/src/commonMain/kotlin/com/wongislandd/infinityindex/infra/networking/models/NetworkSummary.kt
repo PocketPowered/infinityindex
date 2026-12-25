@@ -12,6 +12,7 @@ data class EntityReference(
 
 @Serializable
 data class NetworkSummary(
+    @SerialName("issue_number") val issueNumber: String? = null,
     val id: Int? = null,
     val name: String? = null,
     @SerialName("api_detail_url") val apiDetailUrl: String? = null,
