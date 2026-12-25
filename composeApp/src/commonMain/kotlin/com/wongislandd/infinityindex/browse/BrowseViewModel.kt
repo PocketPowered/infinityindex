@@ -1,6 +1,6 @@
 package com.wongislandd.infinityindex.browse
 
-import app.cash.paging.createPagingConfig
+import androidx.paging.PagingConfig
 import com.wongislandd.infinityindex.infra.util.SliceableViewModel
 import com.wongislandd.infinityindex.infra.util.events.BackChannelEvent
 import com.wongislandd.infinityindex.infra.util.events.EventBus
@@ -25,26 +25,26 @@ class BrowseViewModel(
     backChannelEventBus
 ) {
 
+    private val sections = listOf(
+        allComicsPagingSlice,
+        allCreatorsPagingSlice,
+        allCharactersPagingSlice,
+        allSeriesPagingSlice,
+        allEventsPagingSlice
+    )
+
     init {
-        val pagingConfig = createPagingConfig(
-            pageSize = 3
-        )
-        listOf(
-            allComicsPagingSlice,
-            allCreatorsPagingSlice,
-            allCharactersPagingSlice,
-            allSeriesPagingSlice,
-            allEventsPagingSlice
-        ).forEach {
-            apply {
-                it.setPagingConfig(pagingConfig, 3)
-            }
-        }
         registerSlice(screenStateSlice)
-        registerSlice(allComicsPagingSlice)
-        registerSlice(allCreatorsPagingSlice)
-        registerSlice(allCharactersPagingSlice)
-        registerSlice(allSeriesPagingSlice)
-        registerSlice(allEventsPagingSlice)
+        val config = PagingConfig(pageSize = 3, enablePlaceholders = false)
+        sections.forEach {
+            it.setPagingConfig(config, 3)
+            registerSlice(it)
+        }
+    }
+
+    fun retry() {
+        if (screenStateSlice.screenState.value.errorData == null) return
+        screenStateSlice.resetForRetry()
+        sections.forEach { it.refresh() }
     }
 }

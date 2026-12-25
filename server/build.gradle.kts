@@ -4,6 +4,10 @@ plugins {
     application
 }
 
+kotlin {
+    jvmToolchain(17)
+}
+
 group = "com.wongislandd.infinityindex"
 version = "1.0.0"
 application {
@@ -16,5 +20,7 @@ dependencies {
     implementation(libs.logback)
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.netty)
+    implementation(libs.ktor.serialization.kotlinx.json)
+    testImplementation(libs.ktor.server.tests)
     testImplementation(libs.kotlin.test.junit)
 }

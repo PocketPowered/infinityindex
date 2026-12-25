@@ -40,8 +40,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import app.cash.paging.compose.LazyPagingItems
-import app.cash.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.wongislandd.infinityindex.browse.isSettingsAvailable
 import com.wongislandd.infinityindex.infra.DetailsUiEvent
 import com.wongislandd.infinityindex.infra.ListUiEvent
@@ -55,7 +55,6 @@ import com.wongislandd.infinityindex.infra.util.sendEvent
 import com.wongislandd.infinityindex.infra.viewmodels.BaseListViewModel
 import com.wongislandd.infinityindex.viewmodels.slices.ComicsListScreenStateSlice
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 
 data class RelatedEntityListConfiguration(
     val rootEntityType: EntityType,
@@ -64,7 +63,6 @@ data class RelatedEntityListConfiguration(
     val topBarTitle: String? = null
 )
 
-@OptIn(KoinExperimentalAPI::class)
 @Composable
 inline fun <NETWORK_TYPE, reified T : BaseListViewModel<NETWORK_TYPE, out EntityModel>> GenericListScreen(
     relatedListConfig: RelatedEntityListConfiguration? = null

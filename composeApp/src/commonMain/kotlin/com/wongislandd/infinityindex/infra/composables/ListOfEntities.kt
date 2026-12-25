@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.cash.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.wongislandd.infinityindex.infra.util.EntityType
 import com.wongislandd.infinityindex.infra.viewmodels.EntityPagingData
 import com.wongislandd.infinityindex.infra.viewmodels.PagingDataConsumerScreenState
@@ -63,7 +63,7 @@ private fun PagedEntity(
             pagedItems = pagingItems,
             title = pagingTitle,
             showAllRoute = showAllRoute,
-            useCase = EntitiesListUseCase.BROWSE,
+            useCase = useCase,
             modifier = modifier
         )
     }

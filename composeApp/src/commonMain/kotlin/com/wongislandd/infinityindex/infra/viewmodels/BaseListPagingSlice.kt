@@ -1,10 +1,9 @@
 package com.wongislandd.infinityindex.infra.viewmodels
 
-import app.cash.paging.Pager
-import app.cash.paging.PagingConfig
-import app.cash.paging.PagingData
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
 import androidx.paging.cachedIn
-import app.cash.paging.createPagingConfig
 import com.wongislandd.infinityindex.ComicConstants
 import com.wongislandd.infinityindex.infra.DetailsBackChannelEvent
 import com.wongislandd.infinityindex.infra.DetailsUiEvent
@@ -50,6 +49,10 @@ abstract class BaseListPagingSlice<NETWORK_TYPE, LOCAL_TYPE : EntityModel>(
     private var currentSortOption: SortOption? = entityType.getDefaultSortOption()
     private var pagingConfig: PagingConfig = getDefaultPagingConfig()
     private var maxPageLimit: Int? = null
+
+    fun refresh() {
+        currentPagingSource?.invalidate()
+    }
 
     override fun afterInit() {
         // If this is a list for a root entity, we don't need to wait on anything
@@ -210,7 +213,7 @@ abstract class BaseListPagingSlice<NETWORK_TYPE, LOCAL_TYPE : EntityModel>(
             dataUpdateRequired = true
         }
         if (dataUpdateRequired) {
-            currentPagingSource?.invalidate()
+            refresh()
         }
     }
 
@@ -229,8 +232,8 @@ abstract class BaseListPagingSlice<NETWORK_TYPE, LOCAL_TYPE : EntityModel>(
     private fun getDefaultPagingConfig(): PagingConfig {
         return when (useCase) {
             PagedListUseCase.ALL_AVAILABLE -> {
-                createPagingConfig(
-                    initialLoadSize = ComicConstants.LIST_PAGE_SIZE * 2,
+                PagingConfig(
+                    initialLoadSize = ComicConstants.LIST_PAGE_SIZE,
                     pageSize = ComicConstants.LIST_PAGE_SIZE,
                     enablePlaceholders = false,
                     prefetchDistance = ComicConstants.LIST_PAGE_SIZE / 2
@@ -238,7 +241,7 @@ abstract class BaseListPagingSlice<NETWORK_TYPE, LOCAL_TYPE : EntityModel>(
             }
 
             PagedListUseCase.RELATED_ENTITIES -> {
-                createPagingConfig(
+                PagingConfig(
                     initialLoadSize = ComicConstants.LIST_PAGE_SIZE * 2,
                     pageSize = ComicConstants.LIST_PAGE_SIZE,
                     enablePlaceholders = false,

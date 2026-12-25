@@ -1,56 +1,102 @@
-name: Publish Application on GitHub Pages
+name: Verify Infinity Index and publish Pages
+
 on:
+  pull_request:
   push:
-    branches:
-      - main
-      
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: infinity-index-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
-  # Build job
-  build:
-    name: Build Kotlin/Wasm
+  catalog:
+    name: Live catalog smoke test
     runs-on: ubuntu-latest
     steps:
-    - name: Set up JDK
-      uses: actions/setup-java@v2
-      with:
-        distribution: 'adopt'
-        java-version: '17'
+      - uses: actions/checkout@v5
+      - run: python3 scripts/check_catalog.py
+        env:
+          COMIC_VINE_PROXY_URL: ${{ vars.COMIC_VINE_PROXY_URL }}
 
-    - name: Checkout code
-      uses: actions/checkout@v3
+  build:
+    name: Server tests, Android build, and web build
+    runs-on: ubuntu-latest
+    env:
+      COMIC_VINE_PROXY_URL: ${{ vars.COMIC_VINE_PROXY_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Use the configured public catalog
+        run: echo "COMIC_VINE_PROXY_URL=${COMIC_VINE_PROXY_URL:-$(cat catalog.url)}" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: false
+      - run: ./gradlew --continue :server:test :composeApp:desktopTest :composeApp:assembleDebug :composeApp:wasmJsBrowserDistribution
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && vars.COMIC_VINE_PROXY_URL != ''
+        with:
+          path: composeApp/build/dist/wasmJs/productionExecutable
 
-    - name: Create local.properties
-      env:
-        PUBLIC_API_KEY: ${{ secrets.PUBLIC_API_KEY }}
-        PRIVATE_API_KEY: ${{ secrets.PRIVATE_API_KEY }}
-        GH_PAT: ${{ secrets.GH_PAT }} 
-      run: echo -e 'PUBLIC_API_KEY=${{ secrets.PUBLIC_API_KEY }}\nPRIVATE_API_KEY=${{ secrets.PRIVATE_API_KEY }}\nGH_PAT=${{ secrets.GH_PAT }}' > ./local.properties
-    - name: Run Gradle Tasks
-      run: ./gradlew clean wasmJsBrowserDistribution
-
-    - name: Upload Pages artifact
-      uses: actions/upload-pages-artifact@v3
-      with:
-        path: composeApp/build/dist/wasmJs/productionExecutable
-    environment: secrets
+  ios:
+    name: iOS simulator build and launch
+    runs-on: macos-15
+    env:
+      COMIC_VINE_PROXY_URL: ${{ vars.COMIC_VINE_PROXY_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Use the configured public catalog
+        run: echo "COMIC_VINE_PROXY_URL=${COMIC_VINE_PROXY_URL:-$(cat catalog.url)}" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: false
+      - run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
+      - name: Check that the app survives a cold start
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          groups = json.load(sys.stdin)["devices"].values()
+          print(next(d["udid"] for group in groups for d in group if d["name"].startswith("iPhone")))
+          ')
+          xcrun simctl boot "$device"
+          xcodebuild -quiet -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+            -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO build
+          app=$(find "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch --console "$device" "$bundle" > "$RUNNER_TEMP/launch.log" 2>&1 &
+          console=$!
+          sleep 35
+          if ! kill -0 "$console" 2>/dev/null; then
+            grep -E 'Uncaught Kotlin exception|Terminating app' "$RUNNER_TEMP/launch.log" || true
+            exit 1
+          fi
+          xcrun simctl terminate "$device" "$bundle"
 
   deploy:
-    # Add a dependency to the build job
-    needs: build
-
-    # Grant GITHUB_TOKEN the permissions required to make a Pages deployment
+    if: github.ref == 'refs/heads/main' && vars.COMIC_VINE_PROXY_URL != ''
+    needs: [build, ios, catalog]
+    runs-on: ubuntu-latest
     permissions:
-      pages: write      # to deploy to Pages
-      id-token: write   # to verify the deployment originates from an appropriate source
-
-    # Deploy to the github-pages environment
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-
-    # Specify runner + deployment step
-    runs-on: ubuntu-latest
     steps:
-      - name: Deploy to GitHub Pages
+      - uses: actions/deploy-pages@v4
         id: deployment
-        uses: actions/deploy-pages@v4

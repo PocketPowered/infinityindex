@@ -6,11 +6,14 @@ import com.wongislandd.infinityindex.infra.util.Resource
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.url
 import io.ktor.util.network.UnresolvedAddressException
 import io.ktor.util.reflect.TypeInfo
+import kotlinx.coroutines.CancellationException
+import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
 
 abstract class NetworkClient(val httpClient: HttpClient) {
@@ -56,6 +59,12 @@ abstract class NetworkClient(val httpClient: HttpClient) {
             return Resource.Error(NetworkError.SERIALIZATION)
         } catch (e: SocketTimeoutException) {
             return Resource.Error(NetworkError.REQUEST_TIMEOUT)
+        } catch (e: HttpRequestTimeoutException) {
+            return Resource.Error(NetworkError.REQUEST_TIMEOUT, e)
+        } catch (e: IOException) {
+            return Resource.Error(NetworkError.COULD_NOT_CONTACT_DATA_SOURCE, e)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e(tag = "Network Error", null) {
                 e.toString()

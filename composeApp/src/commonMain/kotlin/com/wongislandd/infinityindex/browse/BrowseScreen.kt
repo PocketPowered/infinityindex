@@ -26,11 +26,9 @@ import com.wongislandd.infinityindex.infra.composables.MarvelAttributionTextLabe
 import com.wongislandd.infinityindex.infra.navigation.LocalNavHostController
 import com.wongislandd.infinityindex.infra.navigation.NavigationHelper
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 
 expect val isSettingsAvailable: Boolean
 
-@OptIn(KoinExperimentalAPI::class)
 @Composable
 fun BrowseScreen(modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<BrowseViewModel>()
@@ -55,7 +53,8 @@ fun BrowseScreen(modifier: Modifier = Modifier) {
         }) {
             if (screenState.errorData != null) {
                 GenericErrorScreen(
-                    errorMessage = screenState.errorData.toString(),
+                    errorMessage = screenState.errorData.orEmpty(),
+                    onRetry = viewModel::retry,
                     modifier = Modifier.fillMaxSize().align(Alignment.Center)
                 )
             } else {

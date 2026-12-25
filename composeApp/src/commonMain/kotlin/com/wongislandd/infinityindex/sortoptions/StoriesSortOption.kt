@@ -8,8 +8,8 @@ enum class StoriesSortOption(
     override val isDefault: Boolean = false
 ) : SortOption {
     DEFAULT(displayName = "Default", sortKey = null, isDefault = true),
-    NAME_DESC(displayName = "Name (dec)", sortKey = "-name"),
-    NAME_ASC(displayName = "Name (asc)", sortKey = "name"),
-    MODIFIED_DESC(displayName = "Last Modified (dec)", sortKey = "-modified"),
-    MODIFIED_ASC(displayName = "Last Modified (asc)", sortKey = "modified"),
+    NAME_DESC(displayName = "Name (dec)", sortKey = "name:desc"),
+    NAME_ASC(displayName = "Name (asc)", sortKey = "name:asc"),
+    MODIFIED_DESC(displayName = "Last Modified (dec)", sortKey = "date_last_updated:desc"),
+    MODIFIED_ASC(displayName = "Last Modified (asc)", sortKey = "date_last_updated:asc"),
 }

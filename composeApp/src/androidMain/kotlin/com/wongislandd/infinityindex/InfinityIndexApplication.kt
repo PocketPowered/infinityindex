@@ -3,15 +3,11 @@ package com.wongislandd.infinityindex
 import android.app.Application
 import com.wongislandd.infinityindex.infra.di.initializeKoin
 import dev.gitlive.firebase.Firebase
-import dev.gitlive.firebase.analytics.FirebaseAnalytics
-import dev.gitlive.firebase.analytics.analytics
 import dev.gitlive.firebase.crashlytics.crashlytics
-import dev.gitlive.firebase.initialize
+import com.google.firebase.FirebaseApp
 import org.koin.core.component.KoinComponent
 
 class InfinityIndexApplication : Application(), KoinComponent {
-
-    private lateinit var analytics: FirebaseAnalytics
 
     override fun onCreate() {
         super.onCreate()
@@ -20,8 +16,7 @@ class InfinityIndexApplication : Application(), KoinComponent {
     }
 
     private fun initializeFirebase() {
-        Firebase.initialize(context = this)
-        analytics = Firebase.analytics
+        FirebaseApp.initializeApp(this) ?: return
         Firebase.crashlytics.setCrashlyticsCollectionEnabled(true)
     }
 }

@@ -1,8 +1,8 @@
 [versions]
-agp = "8.5.2"
-android-compileSdk = "34"
+agp = "8.10.1"
+android-compileSdk = "36"
 android-minSdk = "24"
-android-targetSdk = "34"
+android-targetSdk = "36"
 androidx-activityCompose = "1.9.3"
 androidx-appcompat = "1.7.0"
 androidx-constraintlayout = "2.1.4"
@@ -11,28 +11,22 @@ androidx-espresso-core = "3.6.1"
 androidx-lifecycle = "2.8.3"
 androidx-material = "1.12.0"
 androidx-test-junit = "1.2.1"
-compose-multiplatform = "1.7.0"
+compose-multiplatform = "1.9.3"
 junit = "4.13.2"
-kotlin = "2.0.21"
+kotlin = "2.2.21"
 kotlinx-coroutines = "1.9.0"
 kotlin-datetime="0.6.1"
-# Starting at ktor 3.0.2, content length is validated, and Marvel API sends incorrect content lengths
-# so we can't have it!
-ktor = "3.0.1"
-koinCore = "4.0.0"
-koinCompose = "4.0.0"
-koinComposeViewModel = "1.2.0-Beta5"
-koinAndroid = "4.0.0"
-koinAndroidxCompose = "4.0.0"
+ktor = "3.3.3"
+koin = "4.1.1"
 logback = "1.5.11"
 okio = "3.9.1"
-buildkonfig="0.15.2"
-kotlinx-serialization = "1.6.3"
+buildkonfig = "0.17.2"
+kotlinx-serialization = "1.9.0"
 landscapist="2.4.0"
-paging3="3.3.0-alpha02-0.6.0-wasm.1"
-navigation="2.8.0-alpha10"
+paging3 = "3.4.0"
+navigation="2.9.1"
 kermit="2.0.4"
-material-icons ="1.7.5"
+material-icons = "1.7.3"
 webview="1.9.40-alpha04"
 #Firebase android
 firebase-android-bom = "33.6.0"
@@ -47,6 +41,7 @@ atomicfu = "0.23.2"
 firebase-gitlive-sdk = "2.1.0"
 
 [libraries]
+material-icons-core = { module = "org.jetbrains.compose.material:material-icons-core", version.ref = "material-icons" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -63,9 +58,8 @@ androidx-lifecycle-runtime-compose = { group = "org.jetbrains.androidx.lifecycle
 kotlinx-coroutines-swing = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
 kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlin-datetime" }
 landscapist-coil = { module = "com.github.skydoves:landscapist-coil3", version.ref = "landscapist" }
-landscapist-placeholder = { module = "com.github.skydoves:landscapist-placeholder", version.ref = "landscapist" }
-paging-compose-common = { module = "app.cash.paging:paging-compose-common", version.ref = "paging3" }
-paging-common = { module = "app.cash.paging:paging-common", version.ref = "paging3" }
+paging-compose-common = { module = "androidx.paging:paging-compose", version.ref = "paging3" }
+paging-common = { module = "androidx.paging:paging-common", version.ref = "paging3" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 #Firebase
 firebase-android-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-android-bom" }
@@ -84,8 +78,9 @@ squareup-okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 logback = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 ktor-server-core = { module = "io.ktor:ktor-server-core-jvm", version.ref = "ktor" }
 ktor-server-netty = { module = "io.ktor:ktor-server-netty-jvm", version.ref = "ktor" }
-ktor-server-tests = { module = "io.ktor:ktor-server-tests-jvm", version.ref = "ktor" }
+ktor-server-tests = { module = "io.ktor:ktor-server-test-host-jvm", version.ref = "ktor" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
@@ -94,11 +89,11 @@ ktor-client-content-negotiation = { group = "io.ktor", name = "ktor-client-conte
 ktor-client-json = { group = "io.ktor", name = "ktor-client-json", version.ref = "ktor" }
 ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version.ref = "ktor" }
 ktor-client-auth = { module = "io.ktor:ktor-client-auth", version.ref = "ktor" }
-koin-core = { module = "io.insert-koin:koin-core", version.ref = "koinCore" }
-koin-android = { module = "io.insert-koin:koin-android", version.ref = "koinAndroid" }
-koin-androidx-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koinAndroidxCompose" }
-koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koinCompose" }
-koin-composeViewModel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koinComposeViewModel" }
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
+koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
+koin-androidx-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koin" }
+koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
+koin-composeViewModel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
@@ -121,11 +116,6 @@ ktor = [
     "ktor-client-serialization",
     "ktor-client-content-negotiation",
     "ktor-serialization-kotlinx-json"
-]
-
-landscapist = [
-    "landscapist-coil",
-    "landscapist-placeholder"
 ]
 
 paging3 = [

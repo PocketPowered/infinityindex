@@ -27,7 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.paging.CombinedLoadStates
 import androidx.paging.LoadState
-import app.cash.paging.compose.LazyPagingItems
+import androidx.paging.compose.LazyPagingItems
 import com.wongislandd.infinityindex.ComicConstants
 import com.wongislandd.infinityindex.ComicConstants.RELATED_DETAILS_MAX_ENTITY_RESULTS
 import com.wongislandd.infinityindex.infra.navigation.LocalNavHostController
@@ -78,15 +78,13 @@ fun <T : EntityModel> SectionedEntityList(
                 when {
                     // Placeholder cards
                     loadState.isInitializing() -> {
-                        val backupNumGhostCards =
-                            if (useCase == EntitiesListUseCase.DETAILS) RELATED_DETAILS_MAX_ENTITY_RESULTS else ComicConstants.LIST_PAGE_SIZE
-                        val numGhostCards = totalItemCount ?: backupNumGhostCards
-                        repeat(
-                            numGhostCards
-                        ) {
-                            item {
-                                GhostEntityCard()
-                            }
+                        val limit = if (useCase == EntitiesListUseCase.DETAILS) {
+                            RELATED_DETAILS_MAX_ENTITY_RESULTS
+                        } else {
+                            ComicConstants.LIST_PAGE_SIZE
+                        }
+                        items(count = (totalItemCount ?: limit).coerceIn(0, limit)) {
+                            GhostEntityCard()
                         }
                     }
 

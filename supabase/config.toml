@@ -1,0 +1,3 @@
+[functions.infinity-index]
+# Validate the catalog-only publishable key in the handler without distributing a host JWT.
+verify_jwt = false

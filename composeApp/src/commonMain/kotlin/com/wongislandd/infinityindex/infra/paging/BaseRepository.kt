@@ -42,7 +42,7 @@ abstract class BaseRepository<NETWORK_MODEL, LOCAL_MODEL : EntityModel>(
                     isSearching
                 )
             }
-        return handleResponse(response)
+        return handleResponse(response, start)
     }
 
 
@@ -74,7 +74,7 @@ abstract class BaseRepository<NETWORK_MODEL, LOCAL_MODEL : EntityModel>(
                     false
                 )
             }
-        return handleResponse(response)
+        return handleResponse(response, start)
     }
 
     suspend fun get(
@@ -100,7 +100,10 @@ abstract class BaseRepository<NETWORK_MODEL, LOCAL_MODEL : EntityModel>(
         }
     }
 
-    private fun handleResponse(response: Resource<NetworkDataWrapper<NETWORK_MODEL>>): Resource<DataWrapper<LOCAL_MODEL>> {
+    private fun handleResponse(
+        response: Resource<NetworkDataWrapper<NETWORK_MODEL>>,
+        start: Int
+    ): Resource<DataWrapper<LOCAL_MODEL>> {
         if (AppLeveled.attributionText.value == null) {
             AppLeveled.updateAttributionText("Data provided by Comic Vine")
         }
@@ -109,10 +112,10 @@ abstract class BaseRepository<NETWORK_MODEL, LOCAL_MODEL : EntityModel>(
                 if (response.data.code != 1) {
                     Resource.Error(response.data.code.toComicVineError())
                 } else {
-                    response.map { transformer.transform(it) }
+                    response.map { transformer.transform(it.copy(offset = start)) }
                 }
             }
-            else -> response.map { transformer.transform(it) }
+            else -> response.map { transformer.transform(it.copy(offset = start)) }
         }
     }
 
@@ -140,13 +143,14 @@ abstract class BaseRepository<NETWORK_MODEL, LOCAL_MODEL : EntityModel>(
         additionalParams: Map<String, Any> = emptyMap(),
         isSearching: Boolean,
     ) {
-        parameter("offset", start)
         parameter("limit", count)
         parameter("field_list", rootEntityType.listFields)
         if (isSearching) {
+            parameter("page", start / count + 1)
             parameter("query", searchParam)
             parameter("resources", rootEntityType.searchResource)
         } else {
+            parameter("offset", start)
             parameter("sort", sortKey)
         }
         additionalParams.forEach {

@@ -32,9 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.wongislandd.infinityindex.infra.composables.GlobalTopAppBar
 import com.wongislandd.infinityindex.infra.util.sendEvent
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 
-@OptIn(KoinExperimentalAPI::class)
 @Composable
 fun SettingsScreen(modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<SettingsViewModel>()
