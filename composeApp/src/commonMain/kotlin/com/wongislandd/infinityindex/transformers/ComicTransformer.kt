@@ -25,21 +25,24 @@ class ComicTransformer(
 
     override fun itemTransformer(input: NetworkComic): Comic? {
         val id = input.id ?: return null
-        val issueLabel = input.issueNumber?.let { "#$it" }
-        val title = input.name?.takeIf(String::isNotBlank)
-            ?: listOfNotNull(input.volume?.name, issueLabel).joinToString(" ").takeIf(String::isNotBlank)
-            ?: "Issue $id"
+        val title = com.wongislandd.infinityindex.browse.issueTitle(input.volume?.name, input.issueNumber, input.name)
+            ?: "Untitled issue"
         val creatorRoles = input.personCredits.orEmpty()
             .filter { !it.name.isNullOrBlank() }
             .groupBy({ it.role?.takeIf(String::isNotBlank) ?: "Creator" }, { it.name.orEmpty() })
 
         return Comic(
+            characters = input.characterCredits.connections(EntityType.CHARACTERS),
+            teams = input.teamCredits.connections(EntityType.STORIES),
+            arcs = input.storyArcCredits.connections(EntityType.EVENTS),
+            credits = input.personCredits.credits(),
             id = id,
             displayName = title,
             image = loadableImageTransformer.transform(
                 LoadableImageTransformerInput(input.image, DefaultImageType.BOOK)
             ),
             navContext = NavigationContext(NavigationHelper.getDetailsRoute(EntityType.COMICS, id, title)),
+            storyTitle = input.name?.takeIf { it.isNotBlank() && it != title },
             pageCount = null,
             issueNumber = input.issueNumber,
             lastModified = input.dateLastUpdated?.let(dateTransformer::transform) ?: "Unknown",
@@ -61,9 +64,6 @@ class ComicTransformer(
             coverCreatorsByRole = creatorRoles.filterKeys { it.contains("cover", ignoreCase = true) },
             seriesEntityReference = input.volume.toEntityReference(EntityType.SERIES),
             highlights = buildHighlights(input),
-            characterNames = input.characterCredits.names(),
-            teamNames = input.teamCredits.names(),
-            storyArcNames = input.storyArcCredits.names(),
             relatedEventsCount = 0,
             relatedStoriesCount = 0,
             relatedCharactersCount = 0,

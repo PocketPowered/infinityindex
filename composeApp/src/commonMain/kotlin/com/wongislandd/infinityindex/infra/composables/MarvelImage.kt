@@ -30,7 +30,7 @@ fun MarvelImage(
                 ShimmerEffect(Modifier.fillMaxSize()) {}
             },
             failure = {
-                Text("Could not load image.")
+                UnknownImage(imageType = image.defaultEntity, tint = tint, modifier = Modifier.fillMaxSize())
             }
         )
     } ?: UnknownImage(imageType = image.defaultEntity, tint = tint, modifier = modifier)

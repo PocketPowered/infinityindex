@@ -10,10 +10,15 @@ import com.wongislandd.infinityindex.infra.networking.models.EntityReference
 import com.wongislandd.infinityindex.infra.util.EntityModel
 
 data class Comic(
+    val characters: List<EntityReference>,
+    val teams: List<EntityReference>,
+    val arcs: List<EntityReference>,
+    val credits: List<EntityReference>,
     override val id: Int,
     override val displayName: String,
     override val image: LoadableImage,
     override val navContext: NavigationContext,
+    val storyTitle: String?,
     val pageCount: Int?,
     val issueNumber: String?,
     override val lastModified: String,
@@ -32,9 +37,6 @@ data class Comic(
     val coverCreatorsByRole: Map<String, List<String>>,
     val seriesEntityReference: EntityReference?,
     val highlights: List<String>,
-    val characterNames: List<String>,
-    val teamNames: List<String>,
-    val storyArcNames: List<String>,
     override val relatedEventsCount: Int,
     override val relatedStoriesCount: Int,
     override val relatedCharactersCount: Int,

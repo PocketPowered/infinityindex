@@ -1,145 +1,78 @@
 package com.wongislandd.infinityindex.infra.composables
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Card
-import androidx.compose.material.Icon
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
+import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.wongislandd.infinityindex.browse.*
 import com.wongislandd.infinityindex.infra.navigation.LocalNavHostController
 import com.wongislandd.infinityindex.infra.util.EntityModel
-import com.wongislandd.infinityindex.infra.util.conditionallyChain
-
-private val entityCardHeight = 285.dp
-private val entityCardWidth = 200.dp
 
 @Composable
-fun EntityCard(
-    entity: EntityModel,
-    modifier: Modifier = Modifier
-) {
-    val navController = LocalNavHostController.current
-    BaseEntityCard(
-        modifier = modifier
-            .conditionallyChain(entity.navContext.allowNavigation, Modifier.clickable {
-                navController.navigate(entity.navContext.navRoute)
-            })
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            MarvelImage(
-                image = entity.image,
-                contentScale = ContentScale.Crop,
-                tint = MaterialTheme.colors.onPrimary,
-                modifier = Modifier.fillMaxSize()
-            )
-            // Gradient overlay at the bottom
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .height(100.dp)
-                    .blur(8.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                MaterialTheme.colors.primary.copy(alpha = 0.4f),
-                                MaterialTheme.colors.primary.copy(alpha = 0.6f),
-                                MaterialTheme.colors.primary.copy(alpha = 0.7f),
-                                MaterialTheme.colors.primary.copy(alpha = 0.9f)
-                            ),
-                            startY = 0f,
-                            endY = 180f
-                        )
-                    )
-            )
+fun EntityCard(entity: EntityModel, modifier: Modifier = Modifier) {
+    val entry = entity.entry()
+    if (entry.type.isPerson) EntryRow(entry, modifier.widthIn(max = 720.dp))
+    else Cover(entry, modifier.width(122.dp))
+}
 
-            Text(
-                text = entity.displayName,
-                style = MaterialTheme.typography.body1,
-                color = MaterialTheme.colors.onPrimary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .padding(16.dp),
-                textAlign = TextAlign.Center,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 2
-            )
+@Composable
+fun Cover(entry: Entry, modifier: Modifier = Modifier) {
+    val nav = LocalNavHostController.current
+    Column(modifier.clickable { nav.navigate(entry.route) }) {
+        Artwork(entry, Modifier.fillMaxWidth().aspectRatio(.66f))
+        Text(entry.title, Modifier.padding(top = 8.dp), fontSize = 14.sp, lineHeight = 18.sp,
+            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (entry.subtitle.isNotBlank()) Caption(entry.subtitle)
+    }
+}
+
+@Composable
+fun Artwork(entry: Entry, modifier: Modifier) {
+    val ink = MaterialTheme.colors.onSurface
+    MarvelImage(entry.art, ContentScale.Fit, ink.copy(alpha = .5f),
+        modifier.clip(RoundedCornerShape(7.dp)).background(ink.copy(alpha = .06f)))
+}
+
+@Composable
+fun Caption(value: String) {
+    Text(value, color = MaterialTheme.colors.onSurface.copy(alpha = .68f), fontSize = 13.sp, lineHeight = 17.sp,
+        maxLines = 2, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+fun EntryRow(entry: Entry, modifier: Modifier = Modifier, trailing: @Composable (() -> Unit)? = null) {
+    val nav = LocalNavHostController.current
+    Row(modifier.fillMaxWidth().clickable { nav.navigate(entry.route) }.padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Artwork(entry, Modifier.size(52.dp, 74.dp))
+        Column(Modifier.weight(1f)) {
+            Text(entry.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Caption(listOf(entry.type.displayName, entry.subtitle).filter { it.isNotBlank() }.joinToString(" · "))
         }
+        if (trailing != null) trailing()
+        else Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp), MaterialTheme.colors.onSurface.copy(alpha = .55f))
     }
 }
 
 @Composable
 fun GhostEntityCard(modifier: Modifier = Modifier) {
-    ShimmerEffect(modifier = modifier) {
-        BaseEntityCard { }
-    }
+    ShimmerEffect(modifier.width(116.dp).aspectRatio(.66f).clip(RoundedCornerShape(7.dp))) {}
 }
 
 @Composable
 fun SeeMoreEntityCard(modifier: Modifier = Modifier) {
-    BaseEntityCard(modifier = modifier) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Text(
-                text = "See all",
-                style = MaterialTheme.typography.body1,
-                color = MaterialTheme.colors.onPrimary,
-                modifier = Modifier.padding(16.dp),
-                textAlign = TextAlign.Center
-            )
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "See More",
-                tint = MaterialTheme.colors.onPrimary
-            )
-        }
-    }
-}
-
-@Composable
-private fun BaseEntityCard(
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Card(
-        modifier = modifier,
-        backgroundColor = MaterialTheme.colors.primary,
-        elevation = 4.dp,
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.height(entityCardHeight).width(entityCardWidth)
-        ) {
-            content()
-        }
+    Box(modifier.width(112.dp).aspectRatio(.66f), contentAlignment = Alignment.Center) {
+        Text("See all", color = MaterialTheme.colors.primary, fontWeight = FontWeight.Bold)
     }
 }

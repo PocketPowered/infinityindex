@@ -12,7 +12,7 @@ fun MainViewController() = ComposeUIViewController {
     MarvelTheme {
         InfinityIndexApp(
             modifier = Modifier
-                .background(MaterialTheme.colors.primary)
+                .background(MaterialTheme.colors.surface)
                 .safeDrawingPadding()
         )
     }

@@ -29,7 +29,7 @@ fun UnknownImage(
     }
     Box(
         modifier = modifier
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 48.dp)
+            .padding(10.dp)
     ) {
         Icon(
             imageVector = placeholderIcon,

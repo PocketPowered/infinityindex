@@ -18,6 +18,7 @@ data class NetworkCharacter(
     @SerialName("count_of_issue_appearances") val countOfIssueAppearances: Int? = null,
     val creators: List<NetworkSummary>? = null,
     @SerialName("first_appeared_in_issue") val firstAppearedInIssue: NetworkSummary? = null,
+    @SerialName("issue_credits") val issueCredits: List<NetworkSummary>? = null,
     val powers: List<NetworkSummary>? = null,
     val teams: List<NetworkSummary>? = null,
     @SerialName("character_friends") val characterFriends: List<NetworkSummary>? = null,

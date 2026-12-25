@@ -10,6 +10,8 @@ import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -18,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import com.wongislandd.infinityindex.infra.DetailsUiEvent
 import com.wongislandd.infinityindex.infra.navigation.NavigationHelper
 import com.wongislandd.infinityindex.infra.util.EntityModel
-import com.wongislandd.infinityindex.infra.util.EntityType
 import com.wongislandd.infinityindex.infra.util.Resource
 import com.wongislandd.infinityindex.infra.util.getEntityType
 import com.wongislandd.infinityindex.infra.viewmodels.BaseDetailsScreenState
@@ -44,7 +45,8 @@ inline fun <reified T : BaseDetailsViewModel<out EntityModel>> GenericDetailsScr
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<T>()
-    LaunchedEffect(Unit) {
+    val attempt = remember { mutableIntStateOf(0) }
+    LaunchedEffect(attempt.intValue) {
         viewModel.uiEventBus.sendEvent(
             DetailsUiEvent.PageInitialized(
                 primaryId,
@@ -55,7 +57,7 @@ inline fun <reified T : BaseDetailsViewModel<out EntityModel>> GenericDetailsScr
     val screenState by viewModel.screenStateSlice.screenState.collectAsState()
     Scaffold(modifier = modifier, topBar = {
         GlobalTopAppBar(
-            title = title
+            title = viewModel.entityType.displayName
         )
     }) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -75,6 +77,7 @@ inline fun <reified T : BaseDetailsViewModel<out EntityModel>> GenericDetailsScr
                 is Resource.Error -> {
                     GenericErrorScreen(
                         errorMessage = primaryRes.error?.displayMessage ?: "Error loading details",
+                        onRetry = { attempt.intValue++ },
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }
@@ -106,40 +109,6 @@ fun DetailsContents(
                     primaryModel,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
-            }
-        }
-
-        // Support showing supplementary data
-        item {
-            when (supplementaryDataValue) {
-                is Resource.Loading -> {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        EntitySectionHeader(
-                            entityType = EntityType.SERIES,
-                            totalEntityCount = null,
-                            showAllRoute = null,
-                            isContentInitializing = true
-                        )
-                        GhostEntityCard()
-                    }
-                }
-
-                is Resource.Success -> {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        EntitySectionHeader(
-                            entityType = supplementaryDataValue.data.entity.getEntityType(),
-                            totalEntityCount = null,
-                            showAllRoute = null,
-                            title = supplementaryDataValue.data.title
-                        )
-                        EntityCard(supplementaryDataValue.data.entity)
-                    }
-                }
-
-                is Resource.Error,
-                Resource.NotLoading -> {
-                    // do nothing
-                }
             }
         }
 

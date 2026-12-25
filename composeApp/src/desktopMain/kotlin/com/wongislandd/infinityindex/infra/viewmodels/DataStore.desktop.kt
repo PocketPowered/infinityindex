@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.wongislandd.infinityindex.settings.NumberSetting
 import com.wongislandd.infinityindex.settings.ToggleSetting
@@ -36,6 +37,14 @@ object DatastoreProvider {
 actual class DataStoreRepositoryImpl actual constructor(context: Any?): DataStoreRepository {
 
     private val dataStore = DatastoreProvider.getDatastore { DATA_STORE_FILE_NAME }
+
+    private val libraryKey = stringPreferencesKey("infinity.library.v1")
+
+    override fun libraryData(): Flow<String?> = dataStore.data.map { it[libraryKey] }
+
+    override suspend fun editLibrary(change: (String?) -> String) {
+        dataStore.edit { it[libraryKey] = change(it[libraryKey]) }
+    }
 
     override suspend fun saveBooleanPreference(setting: ToggleSetting, value: Boolean) {
         dataStore.edit { preferences ->

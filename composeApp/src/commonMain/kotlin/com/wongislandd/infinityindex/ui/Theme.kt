@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 // Primary and secondary colors
-val primaryColor = Color(0xFFB22222) // Dark Red (Iron Man-inspired)
+val primaryColor = Color(0xFFB71939) // Dark Red (Iron Man-inspired)
 val secondaryColor = Color(0xFFFFC107) // Marvel Gold (Iron Man's arc reactor)
 
 // Background color (darkish gray for dark theme, white for light theme)
@@ -19,19 +19,19 @@ val backgroundColor
 // Text color (soft off-white/light gray for dark background, black for light theme)
 val textColor
     @Composable
-    get() = if (isSystemInDarkTheme()) Color(0xFFFFFFFF) else Color(0xFF333333) // Light gray for dark theme, dark gray for light theme
+    get() = if (isSystemInDarkTheme()) Color(0xFFFFFFFF) else Color(0xFF191B26) // Light gray for dark theme, dark gray for light theme
 
 // Surface color (off-white for light theme, dark gray for dark theme)
 val surfaceColor
     @Composable
-    get() = if (isSystemInDarkTheme()) Color(0xFF1E1E1E) else Color(0xFFF5F5F5) // Dark gray for dark mode, off-white for light mode
+    get() = if (isSystemInDarkTheme()) Color(0xFF12131A) else Color(0xFFFAF9F7) // Dark gray for dark mode, off-white for light mode
 
 val MarvelColors
     @Composable
     get() = if (isSystemInDarkTheme()) {
         darkColors(
-            primary = primaryColor,
-            onPrimary = Color.White, // White text on dark red
+            primary = Color(0xFFFF8297),
+            onPrimary = Color(0xFF240710),
             secondary = secondaryColor, // Marvel Gold for secondary color
             background = surfaceColor, // Dark background
             surface = surfaceColor, // Dark surface
@@ -41,7 +41,7 @@ val MarvelColors
     } else {
         lightColors(
             primary = primaryColor,
-            onPrimary = Color.White, // White text on dark red
+            onPrimary = Color.White,
             secondary = secondaryColor, // Marvel Gold for secondary color
             background = surfaceColor, // Light background
             surface = surfaceColor, // Off-white surface

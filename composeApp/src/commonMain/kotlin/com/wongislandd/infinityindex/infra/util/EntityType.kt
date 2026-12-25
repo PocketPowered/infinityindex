@@ -49,7 +49,7 @@ enum class EntityType(
         "id,name,start_year,count_of_issues,publisher,date_last_updated,deck,image,api_detail_url,site_detail_url"
     ),
     STORIES(
-        "Stories",
+        "Teams",
         "teams",
         "team",
         "4060",

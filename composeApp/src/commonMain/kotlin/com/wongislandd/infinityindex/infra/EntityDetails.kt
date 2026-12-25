@@ -22,7 +22,7 @@ fun EntityDetails(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        TopLevelEntityDetails(entity, modifier)
+        TopLevelEntityDetails(entity)
         mainContent()
     }
 }

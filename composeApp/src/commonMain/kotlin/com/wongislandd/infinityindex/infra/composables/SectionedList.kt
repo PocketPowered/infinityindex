@@ -56,7 +56,7 @@ fun <T : EntityModel> SectionedEntityList(
             totalEntityCount = totalItemCount,
             title = title,
             isContentInitializing = pagedItems.loadState.isInitializing(),
-            showAllRoute = showAllRoute.takeIf { isShowAllAvailable && useCase == EntitiesListUseCase.BROWSE },
+            showAllRoute = showAllRoute.takeIf { isShowAllAvailable },
             modifier = Modifier.padding(horizontal = 8.dp)
         )
         LazyRow(
@@ -156,15 +156,15 @@ fun EntitySectionHeader(
                 style = MaterialTheme.typography.h6,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Start,
-                modifier = modifier.padding(vertical = 8.dp)
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp)
             )
             showAllRoute?.also {
                 Row(modifier = Modifier.clickable {
                     navController.navigate(
                         showAllRoute
                     )
-                }) {
-                    Text(text = "See all", fontWeight = FontWeight.Thin)
+                }.padding(vertical = 14.dp)) {
+                    Text(text = "See all", fontWeight = FontWeight.SemiBold)
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowForward,

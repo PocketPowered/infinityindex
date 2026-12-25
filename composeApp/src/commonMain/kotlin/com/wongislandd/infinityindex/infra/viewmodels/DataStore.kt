@@ -5,6 +5,9 @@ import com.wongislandd.infinityindex.settings.ToggleSetting
 import kotlinx.coroutines.flow.Flow
 
 interface DataStoreRepository {
+    fun libraryData(): Flow<String?>
+    suspend fun editLibrary(change: (String?) -> String)
+
     suspend fun saveBooleanPreference(setting: ToggleSetting, value: Boolean)
 
     fun readBooleanPreference(setting: ToggleSetting): Flow<Boolean>

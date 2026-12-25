@@ -23,6 +23,9 @@ class SeriesTransformer(
             .filter { !it.name.isNullOrBlank() }
             .groupBy({ it.role?.takeIf(String::isNotBlank) ?: "Creator" }, { it.name.orEmpty() })
         return Series(
+            issues = input.issues.seriesIssues().takeIf { it.size == input.countOfIssues }.orEmpty(),
+            bookends = listOfNotNull(input.firstIssue, input.lastIssue).connections(EntityType.COMICS),
+            credits = input.personCredits.credits(),
             id = id,
             displayName = name,
             image = loadableImageTransformer.transform(LoadableImageTransformerInput(input.image, DefaultImageType.BOOK)),

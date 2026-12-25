@@ -37,7 +37,15 @@ abstract class BaseSingleEntityResolutionSlice<NETWORK_TYPE, LOCAL_TYPE : Entity
 
     private fun loadSingleEntity(primaryResourceId: Int) {
         sliceScope.launch {
+            backChannelEvents.sendEvent(
+                DetailsBackChannelEvent.SingleDataResUpdate<LOCAL_TYPE>(
+                    com.wongislandd.infinityindex.infra.util.Resource.Loading, entityType
+                )
+            )
             val singleEntityRes = repository.get(primaryResourceId)
+            if (singleEntityRes is com.wongislandd.infinityindex.infra.util.Resource.Error) {
+                this@BaseSingleEntityResolutionSlice.primaryResourceId = null
+            }
             backChannelEvents.sendEvent(
                 DetailsBackChannelEvent.SingleDataResUpdate(
                     update = singleEntityRes,

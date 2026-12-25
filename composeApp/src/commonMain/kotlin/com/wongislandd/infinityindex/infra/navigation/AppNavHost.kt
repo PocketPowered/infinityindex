@@ -56,22 +56,22 @@ fun AppNavHost(
     val navController = LocalNavHostController.current
     val pageTurnEnterTransition = slideInHorizontally(
         initialOffsetX = { it },
-        animationSpec = tween(700)
+        animationSpec = tween(235)
     )
 
     val pageTurnExitTransition = slideOutHorizontally(
         targetOffsetX = { -it },
-        animationSpec = tween(700)
+        animationSpec = tween(235)
     )
 
     val pageReturnEnterTransition = slideInHorizontally(
         initialOffsetX = { -it },
-        animationSpec = tween(700)
+        animationSpec = tween(235)
     )
 
     val pageReturnExitTransition = slideOutHorizontally(
         targetOffsetX = { it },
-        animationSpec = tween(700)
+        animationSpec = tween(235)
     )
 
     NavHost(
@@ -91,6 +91,12 @@ fun AppNavHost(
         },
         modifier = modifier
     ) {
+        composable("library/recent") { com.wongislandd.infinityindex.browse.LibraryScreen(true) }
+        composable("library") { com.wongislandd.infinityindex.browse.LibraryScreen() }
+        composable("find/{scope}") { entry ->
+            val scope = entry.arguments?.read { getString("scope") }
+            com.wongislandd.infinityindex.browse.SearchScreen(EntityType.entries.find { it.name == scope })
+        }
         NavigationItem.entries.forEach { navItem ->
             when (navItem.type) {
                 NavigationItemType.ALL -> {

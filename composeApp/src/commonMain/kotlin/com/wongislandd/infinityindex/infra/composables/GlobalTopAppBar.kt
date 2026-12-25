@@ -11,14 +11,11 @@ import androidx.compose.material.TopAppBar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wongislandd.infinityindex.infra.navigation.LocalNavHostController
 import com.wongislandd.infinityindex.infra.navigation.NavigationHelper
-import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -30,10 +27,7 @@ fun GlobalTopAppBar(
     modifier: Modifier = Modifier
 ) {
     val navController = LocalNavHostController.current
-    val previousBackStackEntry by navController.currentBackStackEntryFlow
-        .map { navController.previousBackStackEntry }
-        .collectAsState(initial = null)
-    val canNavigateBack = previousBackStackEntry != null && showBackButton
+    val canNavigateBack = showBackButton && navController.previousBackStackEntry != null
 
     val backButton: (@Composable () -> Unit)? = if (canNavigateBack) {
         {
@@ -55,7 +49,7 @@ fun GlobalTopAppBar(
         title = {
             if (isTitleShown) {
                 Text(
-                    title ?: "Infinity Index", color = MaterialTheme.colors.onPrimary,
+                    title ?: "Infinity Index", color = MaterialTheme.colors.onSurface,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
@@ -63,6 +57,7 @@ fun GlobalTopAppBar(
         navigationIcon = backButton,
         modifier = modifier,
         actions = actions,
-        backgroundColor = MaterialTheme.colors.primary
+        backgroundColor = MaterialTheme.colors.surface,
+        elevation = 0.dp
     )
 }
