@@ -11,7 +11,7 @@ fun EventDetails(event: Event, modifier: Modifier = Modifier) {
     EntityDetails(event, modifier) {
         SimpleDetailsSection("Story", event.description)
         Connections("Begins in", event.debut)
-        Connections("Issues in this arc", event.issues)
+        Connections("Issues in this arc", event.issues, showProgress = true)
         MarvelLinks(event.relatedLinks)
     }
 }

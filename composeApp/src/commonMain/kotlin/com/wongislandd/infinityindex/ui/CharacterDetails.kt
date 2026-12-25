@@ -11,7 +11,7 @@ import com.wongislandd.infinityindex.models.local.Character
 fun CharacterDetails(character: Character, modifier: Modifier = Modifier) {
     EntityDetails(character, modifier) {
         character.summary?.let { Text(it) }
-        Connections("First appearance", character.debut)
+        character.debut.firstOrNull()?.let { FirstAppearance(it) }
         if (character.issueAppearances != null || character.powers.isNotEmpty()) {
             DetailsSection("Profile") {
                 character.issueAppearances?.let { InformationSnippet("Appearances", "$it issues") }

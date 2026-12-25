@@ -1,10 +1,6 @@
 package com.wongislandd.infinityindex.browse
 
-import com.wongislandd.infinityindex.infra.PagingBackChannelEvent.PagingResponseReceived
 import com.wongislandd.infinityindex.infra.networking.createHttpClient
-import com.wongislandd.infinityindex.infra.util.EntityType
-import com.wongislandd.infinityindex.infra.util.NetworkError
-import com.wongislandd.infinityindex.infra.util.Resource
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.get
@@ -13,30 +9,30 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.assertIs
+import com.wongislandd.infinityindex.infra.util.Resource
 
 class BrowseStartupTest {
     @Test
-    fun failedSectionsCanRecoverWithoutRecreatingTheScreen() {
-        val slice = BrowseScreenStateSlice()
-        val state = slice.screenState
-        val sections = listOf(EntityType.CHARACTERS, EntityType.CREATORS, EntityType.EVENTS,
-            EntityType.SERIES, EntityType.COMICS)
-        fun failAll() = sections.forEach {
-            slice.handleBackChannelEvent(PagingResponseReceived(Resource.Error(NetworkError.UNKNOWN), it))
+    fun releasesCanRecoverAfterAnOfflineStart() = runBlocking {
+        var online = false
+        val engine = MockEngine {
+            if (!online) throw IOException("Offline")
+            respond("""{"status_code":1,"results":[{"id":1,"issue_number":"1","store_date":"2026-12-23","volume":{"id":1,"name":"Saga"}}]}""",
+                headers = io.ktor.http.headersOf("Content-Type", "application/json"))
         }
-        failAll()
-        assertEquals(NetworkError.COULD_NOT_CONTACT_DATA_SOURCE.displayMessage, state.value.errorData)
-        slice.resetForRetry()
-        assertTrue(state.value.isBrowseScreenLoading)
-        assertNull(state.value.errorData)
-        slice.handleBackChannelEvent(PagingResponseReceived(Resource.Error(NetworkError.NO_INTERNET), EntityType.SERIES))
-        assertTrue(state.value.isBrowseScreenLoading)
-        slice.handleBackChannelEvent(PagingResponseReceived(Resource.Success(Unit), EntityType.COMICS))
-        assertFalse(state.value.isBrowseScreenLoading)
-        assertNull(state.value.errorData)
+        val client = createHttpClient(engine)
+        try {
+            val catalog = Discovery(client)
+            val date = kotlinx.datetime.LocalDate(2026, 12, 24)
+            assertIs<Resource.Error>(catalog.latest(date))
+            online = true
+            val response = assertIs<Resource.Success<Releases>>(catalog.latest(date))
+            assertEquals("Saga #1", response.data.latest.single().title)
+        } finally {
+            client.close()
+            engine.close()
+        }
     }
 
     @Test

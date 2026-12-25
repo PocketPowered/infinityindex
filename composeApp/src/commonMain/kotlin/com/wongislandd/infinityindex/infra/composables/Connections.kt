@@ -13,6 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wongislandd.infinityindex.browse.Library
+import com.wongislandd.infinityindex.browse.Entry
+import com.wongislandd.infinityindex.browse.entry
+import com.wongislandd.infinityindex.infra.util.Resource
+import com.wongislandd.infinityindex.repositories.ComicsEntityRepository
 import com.wongislandd.infinityindex.infra.navigation.LocalNavHostController
 import com.wongislandd.infinityindex.infra.navigation.NavigationHelper
 import com.wongislandd.infinityindex.infra.networking.models.EntityReference
@@ -20,7 +24,7 @@ import com.wongislandd.infinityindex.infra.util.EntityType
 import org.koin.compose.koinInject
 
 @Composable
-fun Connections(title: String, links: List<EntityReference>) {
+fun Connections(title: String, links: List<EntityReference>, showProgress: Boolean = false) {
     if (links.isEmpty()) return
     val nav = LocalNavHostController.current
     val library = koinInject<Library>()
@@ -29,7 +33,7 @@ fun Connections(title: String, links: List<EntityReference>) {
     val read = remember(shelves.read) { shelves.read.map { it.id }.toSet() }
     var visible by rememberSaveable(title) { mutableStateOf(5) }
     DetailsSection(title) {
-        if (issues && links.size > 1) {
+        if (issues && showProgress && links.size > 1) {
             val count = links.count { it.entityId in read }
             if (count > 0) {
                 Caption("$count of ${links.size} read")
@@ -52,5 +56,28 @@ fun Connections(title: String, links: List<EntityReference>) {
                 Text(if (visible < links.size) "Show more (${links.size - visible})" else "Show less")
             }
         }
+    }
+}
+
+// Only resolve the single debut. The rest of the credits stay lightweight links.
+@Composable
+fun FirstAppearance(link: EntityReference) {
+    val repository = koinInject<ComicsEntityRepository>()
+    val library = koinInject<Library>()
+    val shelves by library.shelves.collectAsState()
+    val cached = (shelves.recent + shelves.saved + shelves.read).firstOrNull {
+        it.type == EntityType.COMICS && it.id == link.entityId
+    }
+    val preview by produceState<Entry?>(cached, link.entityId) {
+        if (cached == null) {
+            val result = repository.get(link.entityId)
+            if (result is Resource.Success) value = result.data.entry()
+        }
+    }
+    val issue = cached ?: preview
+    if (issue == null) {
+        Connections("First appearance", listOf(link))
+    } else {
+        DetailsSection("First appearance") { EntryRow(issue) }
     }
 }

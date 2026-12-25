@@ -16,6 +16,7 @@ data class NetworkSeries(
     @SerialName("count_of_issues") val countOfIssues: Int? = null,
     @SerialName("date_last_updated") val dateLastUpdated: String? = null,
     val image: NetworkImage? = null,
+    val issues: List<NetworkSummary>? = null,
     val publisher: NetworkSummary? = null,
     @SerialName("first_issue") val firstIssue: NetworkSummary? = null,
     @SerialName("last_issue") val lastIssue: NetworkSummary? = null,

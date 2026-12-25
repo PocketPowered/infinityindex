@@ -123,9 +123,6 @@ object NavigationHelper {
     }
 }
 
-/**
- * Navigation gets weird if there is a "/" inside of the title, messing with the route.
- */
-private fun cleanupTitle(title: String?): String? {
-    return title?.replace(Regex("[/?#%]"), " ")?.trim()?.ifBlank { null } ?: "Details"
-}
+// Reserve URL delimiters for the navigation route, including the # in issue titles.
+private fun cleanupTitle(title: String?): String =
+    title?.replace(Regex("[/?#%]"), " ")?.trim()?.ifBlank { null } ?: "Details"

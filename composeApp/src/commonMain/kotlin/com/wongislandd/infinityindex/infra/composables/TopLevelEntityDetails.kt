@@ -53,7 +53,10 @@ fun TopLevelEntityDetails(entity: EntityModel, modifier: Modifier = Modifier) {
             if (entity is Comic) {
                 OutlinedButton({ library.update { it.markRead(entry) } }, Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp)) {
-                    if (read) Icon(Icons.Default.Check, null, Modifier.size(18.dp))
+                    if (read) {
+                        Icon(Icons.Default.Check, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                    }
                     Text(if (read) "Read" else "Mark as read")
                 }
             }

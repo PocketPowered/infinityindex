@@ -1,12 +1,9 @@
 package com.wongislandd.infinityindex.transformers
 
 import com.wongislandd.infinityindex.transformers.util.DateTransformer
-import com.wongislandd.infinityindex.transformers.util.RoledCreatorOutput
-import com.wongislandd.infinityindex.transformers.util.RoledCreatorTransformer
 import com.wongislandd.infinityindex.infra.models.DefaultImageType
 import com.wongislandd.infinityindex.infra.models.NavigationContext
 import com.wongislandd.infinityindex.infra.navigation.NavigationHelper
-import com.wongislandd.infinityindex.infra.networking.models.getAvailableItems
 import com.wongislandd.infinityindex.infra.transformers.DataWrapperTransformer
 import com.wongislandd.infinityindex.infra.transformers.LoadableImageTransformer
 import com.wongislandd.infinityindex.infra.transformers.LoadableImageTransformerInput
@@ -18,7 +15,6 @@ import com.wongislandd.infinityindex.models.network.NetworkStory
 class StoryTransformer(
     private val loadableImageTransformer: LoadableImageTransformer,
     private val dateTransformer: DateTransformer,
-    private val roledCreatorTransformer: RoledCreatorTransformer
 ) : DataWrapperTransformer<NetworkStory, Story>() {
     override fun itemTransformer(input: NetworkStory): Story? {
         val id = input.id ?: return null

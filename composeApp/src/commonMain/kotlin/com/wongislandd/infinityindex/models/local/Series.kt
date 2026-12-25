@@ -6,6 +6,7 @@ import com.wongislandd.infinityindex.infra.util.EntityModel
 import com.wongislandd.infinityindex.infra.networking.models.EntityReference
 
 data class Series(
+    val issues: List<EntityReference>,
     val bookends: List<EntityReference>,
     val credits: List<EntityReference>,
     override val id: Int,

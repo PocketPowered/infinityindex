@@ -56,7 +56,7 @@ fun <T : EntityModel> SectionedEntityList(
             totalEntityCount = totalItemCount,
             title = title,
             isContentInitializing = pagedItems.loadState.isInitializing(),
-            showAllRoute = showAllRoute.takeIf { isShowAllAvailable && useCase == EntitiesListUseCase.BROWSE },
+            showAllRoute = showAllRoute.takeIf { isShowAllAvailable },
             modifier = Modifier.padding(horizontal = 8.dp)
         )
         LazyRow(

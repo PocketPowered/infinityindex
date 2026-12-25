@@ -10,7 +10,8 @@ import com.wongislandd.infinityindex.models.local.Comic
 fun ComicDetails(comic: Comic, modifier: Modifier = Modifier) {
     EntityDetails(comic, modifier) {
         if (comic.description == null) comic.storyTitle?.let { Caption(it) }
-        SimpleDetailsSection(comic.storyTitle ?: "Synopsis", comic.description)
+        val title = comic.storyTitle?.takeIf { it.length <= 60 }
+        SimpleDetailsSection(title ?: "Synopsis", comic.description)
         Connections("Series", listOfNotNull(comic.seriesEntityReference))
         Connections("Story arcs", comic.arcs)
         SimpleDetailsSection("Key moments", comic.highlights.joinToString("\n"))

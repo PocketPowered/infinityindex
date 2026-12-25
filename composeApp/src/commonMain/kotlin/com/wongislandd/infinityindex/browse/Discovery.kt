@@ -56,8 +56,7 @@ internal data class Hit(
     @SerialName("start_year") val year: String? = null,
     @SerialName("real_name") val identity: String? = null,
     @SerialName("store_date") val date: String? = null,
-    @SerialName("count_of_issue_appearances") val appearances: Int? = null,
-    @SerialName("count_of_issues") val issues: Int? = null
+    @SerialName("count_of_issue_appearances") val appearances: Int? = null
 ) {
     fun entry(scope: EntityType?): Entry? {
         val type = EntityType.entries.find { it.searchResource == resource } ?: scope ?: return null
@@ -109,7 +108,8 @@ internal fun ranked(hits: List<Hit>, query: String, scope: EntityType?): List<En
             title.contains(needle) -> 3
             else -> 4
         }
-        Triple(entry, match, hit.appearances ?: hit.issues ?: 0)
+        // Series length mostly measures publication history. Preserve provider order for tied editions.
+        Triple(entry, match, hit.appearances ?: 0)
     }.sortedWith(compareBy({ it.second }, { -it.third })).map { it.first }.distinctBy { it.key }
 }
 
@@ -129,7 +129,7 @@ internal class Discovery(client: HttpClient) : NetworkClient(client) {
             scope?.let { parameter("resources", it.searchResource) }
             parameter("limit", 20)
             parameter("page", page)
-            parameter("field_list", "id,name,resource_type,volume,issue_number,real_name,publisher,count_of_issue_appearances,start_year,count_of_issues,aliases,image")
+            parameter("field_list", "id,name,resource_type,volume,issue_number,real_name,publisher,count_of_issue_appearances,start_year,aliases,image")
         }.map { data ->
             data.results?.let {
                 Results(ranked(it, query, scope), it.isNotEmpty() && page * 20 < (data.total ?: 0) && page < 10000)

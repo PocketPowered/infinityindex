@@ -27,7 +27,7 @@ fun SimpleDetailsSection(
     var expanded by rememberSaveable { mutableStateOf(false) }
     var clipped by remember { mutableStateOf(false) }
     DetailsSection(header, modifier) {
-        Text(text, maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
+        Text(text, maxLines = if (expanded) Int.MAX_VALUE else 6, overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!expanded) clipped = it.hasVisualOverflow })
         if (clipped || expanded) TextButton({ expanded = !expanded }) {
             Text(if (expanded) "Show less" else "Read more")

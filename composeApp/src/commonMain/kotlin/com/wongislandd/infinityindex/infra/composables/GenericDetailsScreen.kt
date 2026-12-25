@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import com.wongislandd.infinityindex.infra.DetailsUiEvent
 import com.wongislandd.infinityindex.infra.navigation.NavigationHelper
 import com.wongislandd.infinityindex.infra.util.EntityModel
-import com.wongislandd.infinityindex.infra.util.EntityType
 import com.wongislandd.infinityindex.infra.util.Resource
 import com.wongislandd.infinityindex.infra.util.getEntityType
 import com.wongislandd.infinityindex.infra.viewmodels.BaseDetailsScreenState
@@ -110,40 +109,6 @@ fun DetailsContents(
                     primaryModel,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
-            }
-        }
-
-        // Support showing supplementary data
-        item {
-            when (supplementaryDataValue) {
-                is Resource.Loading -> {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        EntitySectionHeader(
-                            entityType = EntityType.SERIES,
-                            totalEntityCount = null,
-                            showAllRoute = null,
-                            isContentInitializing = true
-                        )
-                        GhostEntityCard()
-                    }
-                }
-
-                is Resource.Success -> {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        EntitySectionHeader(
-                            entityType = supplementaryDataValue.data.entity.getEntityType(),
-                            totalEntityCount = null,
-                            showAllRoute = null,
-                            title = supplementaryDataValue.data.title
-                        )
-                        EntityCard(supplementaryDataValue.data.entity)
-                    }
-                }
-
-                is Resource.Error,
-                Resource.NotLoading -> {
-                    // do nothing
-                }
             }
         }
 

@@ -25,3 +25,13 @@ internal fun List<RoledNetworkSummary>?.credits() = orEmpty().mapNotNull {
     val name = it.name ?: return@mapNotNull null
     EntityReference(EntityType.CREATORS, id, listOfNotNull(name, it.role).joinToString(" · "))
 }.distinctBy { it.entityId }
+
+// Offer a continuation only for unambiguous numeric runs. Specials and legacy renumberings
+// still have the full catalog shelf without an inferred reading order.
+internal fun List<NetworkSummary>?.seriesIssues(): List<EntityReference> {
+    if (isNullOrEmpty()) return emptyList()
+    val numbered = map { (it.issueNumber?.toIntOrNull() ?: return emptyList()) to it }
+        .sortedBy { it.first }
+    if (numbered.zipWithNext().any { (left, right) -> right.first - left.first != 1 }) return emptyList()
+    return numbered.map { it.second }.connections(EntityType.COMICS).takeIf { it.size == size }.orEmpty()
+}

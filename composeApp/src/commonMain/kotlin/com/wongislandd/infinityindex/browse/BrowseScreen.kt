@@ -133,7 +133,11 @@ fun BrowseScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun Spotlight(entry: Entry, index: Int, modifier: Modifier) {
     val nav = LocalNavHostController.current
-    val accent = listOf(0xFF663888, 0xFFAD2440, 0xFF185785)[index]
+    val accent = when (index) {
+        0 -> 0xFF663888
+        1 -> 0xFFAD2440
+        else -> 0xFF185785
+    }
     Box(modifier.clip(RoundedCornerShape(18.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF171729), Color(accent))))
         .clickable { nav.navigate(entry.route) }) {
         Canvas(Modifier.matchParentSize()) {
@@ -147,7 +151,7 @@ private fun Spotlight(entry: Entry, index: Int, modifier: Modifier) {
         Row(Modifier.padding(start = 18.dp, end = 16.dp, top = 15.dp, bottom = 15.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 10.dp)) {
-                Text(if (entry.type.isPerson) "CHARACTER SPOTLIGHT" else "STAFF PICK", color = Color(0xFFFFD585),
+                Text(if (entry.type.isPerson) "CHARACTER SPOTLIGHT" else "INDEX PICK", color = Color(0xFFFFD585),
                     fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(entry.title, color = Color.White, fontSize = 24.sp, lineHeight = 26.sp, fontWeight = FontWeight.Black)

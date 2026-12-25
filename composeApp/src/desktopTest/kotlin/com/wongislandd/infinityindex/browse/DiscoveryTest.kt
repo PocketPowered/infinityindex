@@ -5,6 +5,7 @@ import com.wongislandd.infinityindex.infra.networking.models.NetworkSummary
 import com.wongislandd.infinityindex.infra.util.EntityType
 import com.wongislandd.infinityindex.infra.util.Resource
 import com.wongislandd.infinityindex.transformers.connections
+import com.wongislandd.infinityindex.transformers.seriesIssues
 import com.wongislandd.infinityindex.transformers.util.toComicVinePlainText
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -59,6 +60,14 @@ class DiscoveryTest {
         assertEquals(105342, link.entityId)
         assertEquals("#15", link.name)
         assertEquals("Origin\n\nBirth\n\nPeter & May", "<h2>Origin</h2><h3>Birth</h3><p>Peter &amp; May</p>".toComicVinePlainText())
+    }
+
+    @Test fun seriesProgressOnlyUsesUnambiguousIssueNumbers() {
+        val run = listOf(NetworkSummary(id = 55, issueNumber = "2"), NetworkSummary(id = 80, issueNumber = "1"))
+        assertEquals(listOf(80, 55), run.seriesIssues().map { it.entityId })
+        for (extra in listOf("Annual", "2", "4")) {
+            assertTrue((run + NetworkSummary(id = 12, issueNumber = extra)).seriesIssues().isEmpty())
+        }
     }
 
     @Test fun mixedQueryIsOneRequestAndCanRecover() = runBlocking {

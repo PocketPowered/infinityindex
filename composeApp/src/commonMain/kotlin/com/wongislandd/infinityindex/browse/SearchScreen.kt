@@ -123,7 +123,8 @@ fun LibraryScreen(recent: Boolean = false) {
         GlobalTopAppBar("Library")
         TabRow(tab, backgroundColor = MaterialTheme.colors.surface, contentColor = MaterialTheme.colors.primary) {
             listOf("Saved", "Read", "History").forEachIndexed { i, label ->
-                Tab(i == tab, { tab = i }, text = { Text(label) })
+                Tab(i == tab, { tab = i }, text = { Text(label) },
+                    unselectedContentColor = MaterialTheme.colors.onSurface.copy(alpha = .74f))
             }
         }
         if (error) Text("Couldn’t access your library on this device.", Modifier.padding(16.dp))
