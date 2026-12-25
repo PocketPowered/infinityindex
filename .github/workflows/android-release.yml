@@ -1,0 +1,33 @@
+name: Build Infinity Index for Google Play
+on:
+  push:
+    branches: [codex/infinity-index-android-13]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          ref: c4e536da31d64f8a25f19e088102f895441758d6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - run: ./gradlew --no-daemon :composeApp:bundleRelease
+      - name: Verify release bundle and record checksum
+        run: |
+          set -euo pipefail
+          cd composeApp/build/outputs/bundle/release
+          unzip -tq composeApp-release.aab
+          sha256sum composeApp-release.aab | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: infinity-index-2.3-prod-13-unsigned
+          path: composeApp/build/outputs/bundle/release/
+          if-no-files-found: error
+          retention-days: 14
